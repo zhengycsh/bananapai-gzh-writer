@@ -2,7 +2,9 @@
 
 > **微信公众号爆款评测长文写作 × 实测故事化 × 石墨极简双模式预览页 Skill（Skill ID: `gzh-viral-review-writer` · V4.5 · MIT）**
 
-以 `writing_sop_bundle`（V4.2）为主规范、吸收横评/每日选题增补与 `Humanizer-zh` 深层编辑原则，面向 **Agent Skills 开放标准**（兼容 Antigravity / Claude Code / WorkBuddy / Cursor / Codex 等），内置 **7 个原创零依赖脚本**（新增一键 **`md_to_gzh_html.py`** 自动转换器）+ **`tests/` 自动化单测与 GitHub Actions CI**。
+以 `writing_sop_bundle`（V4.2）为主规范、吸收横评/每日选题增补与 `Humanizer-zh` 深层编辑原则，面向 **Agent Skills 开放标准**（兼容 Antigravity / Claude Code / WorkBuddy / Cursor / Codex 等），内置 **7 个原创零依赖脚本**（新增一键 **`md_to_gzh_html.py`** 自动转换器）+ **8 项自动化单测（覆盖全部 7 个脚本）与 GitHub Actions CI**。
+
+![bananapai-gzh-writer V5.0 纯白石墨极简一键复制预览页实测截图](docs/preview_screenshot.png)
 
 ---
 
