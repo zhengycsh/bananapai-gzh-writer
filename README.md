@@ -1,65 +1,42 @@
 # bananapai-gzh-writer
 
-> **微信公众号爆款评测长文写作 × 实测故事化 × 石墨极简双模式预览页 Skill（Skill ID: `gzh-viral-review-writer` · V4.5 · MIT）**
+> **微信公众号科技评测全流程写作与纯黑白灰极简排版引擎（V6.0.0 · 净室 MIT 原创版）**
+>
+> **纯白底 `#FFFFFF` · 严格 `R=G=B` 纯黑白灰（零偏色/零彩色）· 水印大号章节编号 · 6–8 处纯黑细下划线 · 全大模型通用可复制 Prompt · 10 项终极自检与视觉密度门禁。**
 
-以 `writing_sop_bundle`（V4.2）为主规范、吸收横评/每日选题增补与 `Humanizer-zh` 深层编辑原则，面向 **Agent Skills 开放标准**（兼容 Antigravity / Claude Code / WorkBuddy / Cursor / Codex 等），内置 **7 个原创零依赖脚本**（新增一键 **`md_to_gzh_html.py`** 自动转换器）+ **8 项自动化单测（覆盖全部 7 个脚本）与 GitHub Actions CI**。
+![V6.0.0 纯黑白灰极简公众号预览截图](docs/preview_screenshot.png)
 
-![bananapai-gzh-writer V5.0 纯白石墨极简一键复制预览页实测截图](docs/preview_screenshot.png)
+## V6.0.0 核心升级（彻底对齐极简编辑风 + 通用科技评测 SOP）
 
----
+1. **`prompts/universal_tech_review_prompt.md`**：不依赖任何平台或插件的完整通用 Prompt（复制即可交给 ChatGPT / Claude / DeepSeek / Kimi / Grok）。
+2. **`scripts/md_to_gzh_html.py`（净室 MIT 纯黑白灰渲染器）**：
+   - 全文颜色严格满足 `R = G = B`（`#FFFFFF` / `#FAFAFA` / `#F2F2F2` / `#E5E5E5` / `#CCCCCC` / `#999999` / `#666666` / `#333333` / `#1A1A1A` / `#000000`）。
+   - **`**加粗**`** 回归克制纯黑加粗，不再误刷下划线；仅 **`<u>文字</u>` / `++文字++`** 渲染为纯黑细下划线（全篇精选 `6–8` 处）。
+   - **`##` 章节标题**：超大浅灰水印编号（`01 / 02 / 03 / 04`）+ 小号全大写标签 + 纯黑标题 + `1px` 细灰底线（每段 `<p>` 单一字号，防微信编辑器改写）。
+   - **`[待补真实素材：...]`**：自动渲染为极简纯灰提示槽位框，绝不伪造假截图。
+   - **微信防吞样式**：细线分割线与居中 `— END —` 两侧短线均内置 `<span leaf=""><br></span>`。
+   - 零顶部阅读提示条、零文末免责小字、零固定签名模板。
+3. **`scripts/validate_gzh_html.py --rgb-grayscale --strict`**：硬校验全篇 `R = G = B` 零偏色、`span[leaf]` 完整包裹、无 `<div>/<script>/<style>/class/grid`、零阅读条/免责小字、大标题 `≤ 4`、下划线 `6–8` 处。
+4. **`scripts/zhuque_heuristic_check.py`**：默认对齐 **`1,600–2,200` 可见中文字符**、`40–55` 字标题、开篇 4 段 `≤ 220` 字、对称句式/破折号/虚浮词/清单汇报腔/看图废话/假大空收尾，并自动审计**视觉锚点密度（建议 `110–160` 字/个）**。
+5. **其余零依赖工具**：`wrap_preview.py`（纯黑 `#000000`「复制到公众号」按钮预览壳）、`verify_dual_canvas.py`（桌面/手机双端 Base64 + 溢出体检）、`media_manifest.py`（SHA-256 去重）、`gif_compress.py`（`440–480px / 8–10fps / 1.0x` 原速高清 GIF 压制）。
 
-## 目录骨架（借鉴 `khazix-writer` 分层设计）
-
-```text
-gzh-viral-review-writer/
-├── SKILL.md                           # 总控入口：触发边界、硬门禁、STEP 0–7 流水线
-├── references/
-│   ├── content_methodology.md         # 双轨雷达 A/B/C/D 路由 + 标题永久公式 + 禁词清单
-│   ├── style_examples.md              # 开头四段式/5句生死线 + 5段情绪过山车 + 体感翻译表 + 四幕密度
-│   ├── html_formatting_rules.md       # 纯白底 #FFFFFF 排版规范、5大截图类型、粉底封面规范
-│   └── quality-check.md               # 无真图不开工一票否决 + 7 项自检清单 + 核验回执模板
-├── scripts/
-│   ├── md_to_gzh_html.py              # STEP 5: 一键 Markdown → 纯白石墨极简 HTML（Mode A/B，0 ERROR / 0 WARN）
-│   ├── media_manifest.py              # STEP 1: ffprobe 检验 + SHA-256 去重 + 溯源映射表
-│   ├── zhuque_heuristic_check.py      # STEP 2–3: 字数门禁 + 禁词/SOP腔 + 朱雀启发式评分 (≤10/100)
-│   ├── gif_compress.py                # STEP 4: 两遍 FFmpeg 1.0x 高清 GIF 压制 (0.7–1.1 MB)
-│   ├── validate_gzh_html.py           # STEP 5: 公众号 HTML 合规 + V4.0 门禁校验 (0 ERROR / 0 WARN)
-│   ├── verify_dual_canvas.py          # STEP 7: Mode A/B 双模式逐 URI Base64 体检 + Playwright 双检
-│   └── wrap_preview.py                # STEP 5/7: 生成唯一一键复制预览页 HTML (≤5 MB)
-├── examples/
-│   └── sample_review.md               # 脱敏实测故事化示范长文
-├── tests/
-│   └── test_gzh_suite.py              # 零依赖 unittest 自动化校验套件
-├── .github/workflows/validate.yml     # CI 自动语法/单测/manifest 门禁
-├── assets/
-│   └── preview-template.html          # 纯白底「复制到公众号」预览外壳
-├── README.md
-└── LICENSE                            # MIT
-```
-
-## 核心门禁一览
-
-| 门禁 | 目标值 | 校验脚本 |
-| :--- | :--- | :--- |
-| 无真图不开工 | 首图为真实高热原帖截图，严禁 HTML 伪造推文框；缺图停工汇报 | `media_manifest.py` + 人工 `ViewImage` 核验 |
-| 正文可见中文字符 | `2,500–3,500+` | `zhuque_heuristic_check.py` |
-| 朱雀启发式去 AI 味评分 | `≤ 10 / 100` | `zhuque_heuristic_check.py` |
-| GIF 压制规格 | `1.0x` 原速、`440–480px`、`8–10fps`、`0.7–1.1 MB` | `gif_compress.py` |
-| 公众号 HTML 合规 | `0 ERROR / 0 WARNING`，纯白 `#FFFFFF`，全 `<span leaf="">` | `validate_gzh_html.py` |
-| 唯一交付预览页 | 单文件 HTML（右上角一键复制），总大小 `≤ 5 MB` | `wrap_preview.py` |
-
-## 安装方式
-
-将整个 `gzh-viral-review-writer/` 目录复制到你的 Agent `skills/` 目录即可（例如 `~/.agents/skills/gzh-viral-review-writer` 或 `.claude/skills/gzh-viral-review-writer`）。
+## 快速开始
 
 ```bash
-# 环境要求：Python 3.9+（核心校验脚本零第三方依赖）；GIF/视频检查需本机安装 ffmpeg / ffprobe
-python scripts/zhuque_heuristic_check.py draft.md --title "你的标题"
-python scripts/validate_gzh_html.py article.html --sop-v4
-python scripts/wrap_preview.py article.html --title "主标题" --alt-title "备选标题"
+# 1. 全门禁自检（字数 1600-2200 / 标题 40-55 / 锚点密度 / 禁词 / AI味）
+python scripts/zhuque_heuristic_check.py draft.md --title "你的40-55字主标题" --strict-title-len
+
+# 2. 转纯黑白灰极简公众号 HTML（Mode A: <span leaf="">）
+python scripts/md_to_gzh_html.py draft.md --mode copy -o out/section.html
+
+# 3. 严格纯黑白灰 R=G=B + 微信合规校验
+python scripts/validate_gzh_html.py out/section.html --sop-v4 --rgb-grayscale --strict
+
+# 4. 包装为唯一纯白底一键复制预览页并做双端体检
+python scripts/wrap_preview.py out/section.html --title "你的主标题" -o out/preview.html
+python scripts/verify_dual_canvas.py out/preview.html --mode copy
 ```
 
-## 致谢与合规声明
+## 开源协议
 
-- Skill 的**分层目录骨架**（`SKILL.md` + `references/content_methodology.md` / `style_examples.md` / `quality-check.md`）受开源项目 [`KKKKhazix/khazix-skills`](https://github.com/KKKKhazix/khazix-skills) 的 `khazix-writer` 启发，所有文案规范、V4.0 门禁、实测故事化方法论与 Python 脚本均为原创编写，遵循 MIT 协议。
-- `zhuque_heuristic_check.py` 为基于公开检测维度的**本地启发式近似脚本**，用于发稿前自查，并非腾讯朱雀官方模型，不构成平台检测结果保证。
+本项目全部代码为净室原创 MIT 实现（未拷贝任何 AGPL 源码），详见 [LICENSE](LICENSE) 与 [ATTRIBUTION.md](ATTRIBUTION.md)。

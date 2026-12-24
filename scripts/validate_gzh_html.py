@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-validate_gzh_html.py — 微信公众号 HTML 合规校验与 V4.0 门禁检查器（原创零依赖）
+validate_gzh_html.py — V6.0 微信公众号 HTML 合规校验与纯黑白灰（R=G=B）硬门禁
 
 用法：
-    python scripts/validate_gzh_html.py section.html [--sop-v4] [--strict] [--max-mb 5.0]
-    cat section.html | python scripts/validate_gzh_html.py --stdin [--sop-v4]
+    python scripts/validate_gzh_html.py section.html [--sop-v4] [--rgb-grayscale] [--strict] [--max-mb 5.0]
+    cat section.html | python scripts/validate_gzh_html.py --stdin [--rgb-grayscale]
 
 退出码：0 = 通过（--strict 时须同时 0 ERROR / 0 WARNING）；1 = 未通过。
 """
@@ -26,7 +26,7 @@ FORBIDDEN_RULES = [
     (re.compile(r"position\s*:\s*(fixed|absolute|sticky)", re.I), "ERROR", "禁止 position: fixed/absolute/sticky"),
     (re.compile(r"\bfloat\s*:", re.I), "ERROR", "禁止 float"),
     (re.compile(r"@media|@keyframes|@import", re.I), "ERROR", "禁止 @media / @keyframes / @import"),
-    (re.compile(r"display\s*:\s*grid", re.I), "ERROR", "禁止 display:grid（请用 flex）"),
+    (re.compile(r"display\s*:\s*grid", re.I), "ERROR", "禁止 display:grid（请用 flex 或 table）"),
     (re.compile(r"var\s*\(\s*--", re.I), "ERROR", "禁止 CSS 变量 var(--x)"),
     (re.compile(r"url\s*\(\s*['\"]?https?://[^)]*\.(woff2?|ttf|otf|eot)", re.I), "ERROR", "禁止外部字体 URL"),
 ]
@@ -36,9 +36,20 @@ CJK_RE = re.compile(r"[\u4e00-\u9fff\u3400-\u4dbf]")
 HALF_PUNCT_RE = re.compile(r"[\u4e00-\u9fff\u3400-\u4dbf][,;!?]")
 ASCII_QUOTE_RE = re.compile(r"[\"']")
 CODE_STYLE_RE = re.compile(r"monospace|white-space\s*:\s*pre|courier|consolas|sf mono", re.I)
-DARK_BG_RE = re.compile(r"background(?:-color)?\s*:\s*#(?:0[0-9a-f]{5}|1[0-9a-f]{5}|2[0-9a-f]{5}|000|111|222)\b", re.I)
+DARK_BG_RE = re.compile(r"background(?:-color)?\s*:\s*#(?:0[0-9a-f]{5}|000)\b", re.I)
 WHITE_BG_RE = re.compile(r"background(?:-color)?\s*:\s*#(?:ffffff|fff)\b", re.I)
+HEX_RE = re.compile(r"#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})\b")
+RGB_RE = re.compile(r"rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)", re.I)
 SKIP_TAGS = {"head", "title", "style", "script"}
+
+
+def _is_grayscale_hex(hx: str) -> bool:
+    hx = hx.lower()
+    if len(hx) == 3:
+        return hx[0] == hx[1] == hx[2]
+    if len(hx) == 6:
+        return hx[0:2] == hx[2:4] == hx[4:6]
+    return False
 
 
 class WechatHtmlAuditor(HTMLParser):
@@ -51,12 +62,14 @@ class WechatHtmlAuditor(HTMLParser):
         self.unwrapped = []
         self.half_punct = []
         self.gradients = []
+        self.non_gray_colors = []
         self.root_style = ""
         self.has_root = False
-        self.has_underline = False
+        self.underline_count = 0
         self.has_15px = False
         self.has_lh_18 = False
         self.dark_bgs = 0
+        self.chapter_count = 0
         self.text_all = []
         self.img_count = 0
         self.gif_count = 0
@@ -70,20 +83,32 @@ class WechatHtmlAuditor(HTMLParser):
         if tag == "img":
             self.img_count += 1
             src = (ad.get("src", "") or "").lower()
-            if ".gif" in src:
+            if ".gif" in src or "image/gif" in src:
                 self.gif_count += 1
         if tag not in SKIP_TAGS and not any(t in SKIP_TAGS for t, _, _ in self.stack):
             if GRADIENT_RE.search(style):
                 line, col = self.getpos()
                 self.gradients.append(f"L{line}:C{col+1}<{tag}>")
-            if re.search(r"border-bottom\s*:\s*2px\s+solid\s+#52525b", style, re.I):
-                self.has_underline = True
+            if re.search(r"border-bottom\s*:\s*(?:1(?:\.5)?|2)px\s+solid\s+#(?:000000|000|1a1a1a|333333|52525b)", style, re.I):
+                if tag == "span":
+                    self.underline_count += 1
             if re.search(r"font-size\s*:\s*15px", style, re.I):
                 self.has_15px = True
             if re.search(r"line-height\s*:\s*1\.8\b", style, re.I):
                 self.has_lh_18 = True
             if DARK_BG_RE.search(style) and not CODE_STYLE_RE.search(style):
                 self.dark_bgs += 1
+            if tag == "p" and re.search(r"font-size\s*:\s*44px", style, re.I):
+                self.chapter_count += 1
+            # Collect any non R=G=B colors in inline style
+            for hm in HEX_RE.finditer(style):
+                hx = hm.group(1)
+                if not _is_grayscale_hex(hx):
+                    self.non_gray_colors.append(f"#{hx}")
+            for rm in RGB_RE.finditer(style):
+                r, g, b = rm.group(1), rm.group(2), rm.group(3)
+                if not (r == g == b):
+                    self.non_gray_colors.append(f"rgb({r},{g},{b})")
 
         is_leaf = tag == "span" and "leaf" in ad
         is_code = bool(CODE_STYLE_RE.search(style)) or tag in {"code", "pre"}
@@ -121,7 +146,7 @@ class WechatHtmlAuditor(HTMLParser):
             self.half_punct.append(f"「{text[:22]}」")
 
 
-def validate_html(html: str, sop_v4: bool = False, max_mb: float = 5.0) -> tuple:
+def validate_html(html: str, sop_v4: bool = False, rgb_grayscale: bool = False, max_mb: float = 5.0) -> tuple:
     errors, warnings = [], []
     size_mb = len(html.encode("utf-8")) / (1024 * 1024)
     if size_mb > max_mb:
@@ -150,35 +175,52 @@ def validate_html(html: str, sop_v4: bool = False, max_mb: float = 5.0) -> tuple
     if auditor.half_punct:
         warnings.append(f"{len(auditor.half_punct)} 处正文疑似半角标点/英文引号：{'; '.join(auditor.half_punct[:5])}")
 
-    if sop_v4:
+    if sop_v4 or rgb_grayscale:
         if not WHITE_BG_RE.search(auditor.root_style):
-            warnings.append("SOP V4.0: 根容器未显式声明纯白底 background:#FFFFFF")
+            warnings.append("根容器未显式声明纯白底 background:#FFFFFF")
         if auditor.dark_bgs > 0:
-            warnings.append(f"SOP V4.0: 检测到 {auditor.dark_bgs} 处非代码区深色/暗底背景（严禁黑底/暗底）")
+            warnings.append(f"检测到 {auditor.dark_bgs} 处非代码区纯黑背景")
         if not auditor.has_15px or not auditor.has_lh_18:
-            warnings.append("SOP V4.0: 未检测到标准正文样式 font-size:15px 与 line-height:1.8")
-        if not auditor.has_underline:
-            warnings.append("SOP V4.0: 未检测到重点下划线 border-bottom:2px solid #52525B")
+            warnings.append("未检测到标准正文样式 font-size:15px 与 line-height:1.8")
+        if auditor.underline_count == 0:
+            warnings.append("未检测到纯黑细下划线强调")
         joined = " ".join(auditor.text_all)
         if not re.search(r"\bEND\b\s*$", joined):
-            warnings.append("SOP V4.0: 文末未检测到 END 收尾标记")
-        if re.search(r"x\.com|twitter\.com", joined, re.I) and auditor.img_count == 0:
-            warnings.append("SOP V4.0: 正文提及 X/Twitter 但未检测到 <img>（严禁 HTML/CSS 伪造推文框）")
+            warnings.append("文末未检测到 END 收尾标记")
+        if re.search(r"预计阅读|阅读需要\s*\d+\s*分钟", joined):
+            warnings.append("命中顶部阅读提示条禁区（SOP 要求零顶部阅读提示条）")
+        if re.search(r"免责声明|仅供参考不构成投资", joined):
+            warnings.append("命中冗余文末免责小字")
+        if re.search(r"x\.com|twitter\.com", joined, re.I) and auditor.img_count == 0 and "待补真实素材" not in joined:
+            warnings.append("正文提及 X/Twitter 但未检测到 <img> 且无待补真实素材槽位")
+
+    if rgb_grayscale:
+        if auditor.non_gray_colors:
+            uniq = sorted(set(auditor.non_gray_colors))
+            errors.append(f"违反纯黑白灰铁律（R=G=B），发现彩色/偏色值：{', '.join(uniq[:10])}")
+        if auditor.chapter_count > 4:
+            warnings.append(f"大标题数量 {auditor.chapter_count} > 4（SOP 建议 ≤ 3–4 个大标题）")
+        if auditor.underline_count > 0 and not (6 <= auditor.underline_count <= 8):
+            warnings.append(f"纯黑细下划线数量 {auditor.underline_count}（SOP 建议 6–8 处）")
 
     stats = {
         "size_mb": round(size_mb, 3),
         "span_leaf_count": auditor.span_leaf_count,
         "img_count": auditor.img_count,
         "gif_count": auditor.gif_count,
+        "underline_count": auditor.underline_count,
+        "chapter_count": auditor.chapter_count,
+        "non_gray_colors": len(auditor.non_gray_colors),
     }
     return errors, warnings, stats
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="微信公众号 HTML 合规校验与 V4.0 门禁检查")
+    ap = argparse.ArgumentParser(description="微信公众号 HTML 合规校验与纯黑白灰 R=G=B 门禁（V6.0）")
     ap.add_argument("file", nargs="?", help="纯 <section> HTML 文件路径")
     ap.add_argument("--stdin", action="store_true", help="从 stdin 读取")
-    ap.add_argument("--sop-v4", action="store_true", help="启用 V4.0 排版规范附加检查")
+    ap.add_argument("--sop-v4", action="store_true", help="启用纯白底极简 SOP 附加检查")
+    ap.add_argument("--rgb-grayscale", action="store_true", help="强制校验全文 100% 纯黑白灰 R=G=B")
     ap.add_argument("--strict", action="store_true", help="严格模式：存在 WARNING 也返回退出码 1")
     ap.add_argument("--max-mb", type=float, default=5.0, help="体积上限 MB（默认 5.0）")
     args = ap.parse_args()
@@ -194,9 +236,13 @@ def main() -> None:
             html = f.read()
         name = args.file
 
-    errors, warnings, stats = validate_html(html, sop_v4=args.sop_v4, max_mb=args.max_mb)
-    print(f"[validate_gzh_html] {name}")
-    print(f"  体积: {stats['size_mb']} MB ｜ span[leaf]: {stats['span_leaf_count']} 处 ｜ 图片/GIF: {stats['img_count']}/{stats['gif_count']}")
+    errors, warnings, stats = validate_html(html, sop_v4=args.sop_v4, rgb_grayscale=args.rgb_grayscale, max_mb=args.max_mb)
+    print(f"[validate_gzh_html V6.0] {name}")
+    print(
+        f"  体积: {stats['size_mb']} MB ｜ span[leaf]: {stats['span_leaf_count']} ｜ "
+        f"图/GIF: {stats['img_count']}/{stats['gif_count']} ｜ 章节: {stats['chapter_count']} ｜ "
+        f"下划线: {stats['underline_count']} ｜ 偏色数: {stats['non_gray_colors']}"
+    )
     print(f"  结果: ERROR={len(errors)} ｜ WARNING={len(warnings)}")
     for e in errors:
         print(f"  [ERROR] {e}")
