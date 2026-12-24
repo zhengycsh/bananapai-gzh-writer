@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+validate_gzh_html.py — 微信公众号 HTML 合规校验与 V4.0 门禁检查器（原创零依赖）
+
+用法：
+    python scripts/validate_gzh_html.py section.html [--sop-v4] [--strict] [--max-mb 5.0]
+    cat section.html | python scripts/validate_gzh_html.py --stdin [--sop-v4]
+
+退出码：0 = 通过（--strict 时须同时 0 ERROR / 0 WARNING）；1 = 未通过。
+"""
+
+import argparse
+import os
+import re
+import sys
+from html.parser import HTMLParser
+
+FORBIDDEN_RULES = [
+    (re.compile(r"<style[\s>]", re.I), "ERROR", "禁止 <style> 标签（公众号编辑器会过滤，须内联）"),
+    (re.compile(r"<script[\s>]", re.I), "ERROR", "禁止 <script> 标签"),
+    (re.compile(r"</?div[\s>]", re.I), "ERROR", "禁止 <div> 标签（请使用 <section>）"),
+    (re.compile(r"<link[\s>]", re.I), "ERROR", "禁止外部 <link> 标签"),
+    (re.compile(r"\sclass\s*=", re.I), "ERROR", "禁止 class 属性（请使用内联 style）"),
+    (re.compile(r"\sid\s*=", re.I), "ERROR", "禁止 id 属性"),
+    (re.compile(r"position\s*:\s*(fixed|absolute|sticky)", re.I), "ERROR", "禁止 position: fixed/absolute/sticky"),
+    (re.compile(r"\bfloat\s*:", re.I), "ERROR", "禁止 float"),
+    (re.compile(r"@media|@keyframes|@import", re.I), "ERROR", "禁止 @media / @keyframes / @import"),
+    (re.compile(r"display\s*:\s*grid", re.I), "ERROR", "禁止 display:grid（请用 flex）"),
+    (re.compile(r"var\s*\(\s*--", re.I), "ERROR", "禁止 CSS 变量 var(--x)"),
+    (re.compile(r"url\s*\(\s*['\"]?https?://[^)]*\.(woff2?|ttf|otf|eot)", re.I), "ERROR", "禁止外部字体 URL"),
+]
+
+GRADIENT_RE = re.compile(r"background(?:-image)?\s*:[^;]*(?:linear|radial|conic)-gradient\s*\(", re.I)
+CJK_RE = re.compile(r"[\u4e00-\u9fff\u3400-\u4dbf]")
+HALF_PUNCT_RE = re.compile(r"[\u4e00-\u9fff\u3400-\u4dbf][,;!?]")
+ASCII_QUOTE_RE = re.compile(r"[\"']")
+CODE_STYLE_RE = re.compile(r"monospace|white-space\s*:\s*pre|courier|consolas|sf mono", re.I)
+DARK_BG_RE = re.compile(r"background(?:-color)?\s*:\s*#(?:0[0-9a-f]{5}|1[0-9a-f]{5}|2[0-9a-f]{5}|000|111|222)\b", re.I)
+WHITE_BG_RE = re.compile(r"background(?:-color)?\s*:\s*#(?:ffffff|fff)\b", re.I)
+SKIP_TAGS = {"head", "title", "style", "script"}
+
+
+class WechatHtmlAuditor(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.stack = []
+        self.leaf_depth = 0
+        self.code_depth = 0
+        self.span_leaf_count = 0
+        self.unwrapped = []
+        self.half_punct = []
+        self.gradients = []
+        self.root_style = ""
+        self.has_root = False
+        self.has_underline = False
+        self.has_15px = False
+        self.has_lh_18 = False
+        self.dark_bgs = 0
+        self.text_all = []
+        self.img_count = 0
+        self.gif_count = 0
+
+    def handle_starttag(self, tag, attrs):
+        ad = dict(attrs)
+        style = ad.get("style", "") or ""
+        if not self.has_root and tag not in SKIP_TAGS:
+            self.has_root = True
+            self.root_style = style
+        if tag == "img":
+            self.img_count += 1
+            src = (ad.get("src", "") or "").lower()
+            if ".gif" in src:
+                self.gif_count += 1
+        if tag not in SKIP_TAGS and not any(t in SKIP_TAGS for t, _, _ in self.stack):
+            if GRADIENT_RE.search(style):
+                line, col = self.getpos()
+                self.gradients.append(f"L{line}:C{col+1}<{tag}>")
+            if re.search(r"border-bottom\s*:\s*2px\s+solid\s+#52525b", style, re.I):
+                self.has_underline = True
+            if re.search(r"font-size\s*:\s*15px", style, re.I):
+                self.has_15px = True
+            if re.search(r"line-height\s*:\s*1\.8\b", style, re.I):
+                self.has_lh_18 = True
+            if DARK_BG_RE.search(style) and not CODE_STYLE_RE.search(style):
+                self.dark_bgs += 1
+
+        is_leaf = tag == "span" and "leaf" in ad
+        is_code = bool(CODE_STYLE_RE.search(style)) or tag in {"code", "pre"}
+        if is_leaf:
+            self.span_leaf_count += 1
+            self.leaf_depth += 1
+        if is_code:
+            self.code_depth += 1
+        self.stack.append((tag, is_leaf, is_code))
+
+    def handle_endtag(self, tag):
+        for i in range(len(self.stack) - 1, -1, -1):
+            if self.stack[i][0] == tag:
+                for _, was_leaf, was_code in self.stack[i:]:
+                    if was_leaf:
+                        self.leaf_depth -= 1
+                    if was_code:
+                        self.code_depth -= 1
+                del self.stack[i:]
+                break
+
+    def handle_data(self, data):
+        if any(t in SKIP_TAGS for t, _, _ in self.stack):
+            return
+        text = data.strip()
+        if not text:
+            return
+        self.text_all.append(text)
+        if not CJK_RE.search(text):
+            return
+        if self.leaf_depth == 0:
+            parent = self.stack[-1][0] if self.stack else "(root)"
+            self.unwrapped.append(f"「{text[:22]}」(<{parent}>)")
+        if self.code_depth == 0 and (HALF_PUNCT_RE.search(text) or ASCII_QUOTE_RE.search(text)):
+            self.half_punct.append(f"「{text[:22]}」")
+
+
+def validate_html(html: str, sop_v4: bool = False, max_mb: float = 5.0) -> tuple:
+    errors, warnings = [], []
+    size_mb = len(html.encode("utf-8")) / (1024 * 1024)
+    if size_mb > max_mb:
+        errors.append(f"HTML 体积超限：{size_mb:.2f} MB > {max_mb:.2f} MB")
+
+    for rx, level, msg in FORBIDDEN_RULES:
+        hits = len(rx.findall(html))
+        if hits:
+            (errors if level == "ERROR" else warnings).append(f"{msg}（命中 {hits} 处）")
+
+    auditor = WechatHtmlAuditor()
+    try:
+        auditor.feed(html)
+    except Exception as exc:
+        warnings.append(f"HTML 解析警告：{exc}")
+
+    if auditor.gradients:
+        warnings.append(f"检测到 {len(auditor.gradients)} 处渐变背景（可能触发暗色检测）：{', '.join(auditor.gradients[:5])}")
+
+    has_cjk = bool(CJK_RE.search(html))
+    if has_cjk and auditor.span_leaf_count == 0:
+        errors.append("全文无 <span leaf=\"\"> 包裹，粘贴进公众号后样式会大面积丢失")
+    elif auditor.unwrapped:
+        warnings.append(f"{len(auditor.unwrapped)} 处中文文本未被 <span leaf=\"\"> 包裹：{'; '.join(auditor.unwrapped[:5])}")
+
+    if auditor.half_punct:
+        warnings.append(f"{len(auditor.half_punct)} 处正文疑似半角标点/英文引号：{'; '.join(auditor.half_punct[:5])}")
+
+    if sop_v4:
+        if not WHITE_BG_RE.search(auditor.root_style):
+            warnings.append("SOP V4.0: 根容器未显式声明纯白底 background:#FFFFFF")
+        if auditor.dark_bgs > 0:
+            warnings.append(f"SOP V4.0: 检测到 {auditor.dark_bgs} 处非代码区深色/暗底背景（严禁黑底/暗底）")
+        if not auditor.has_15px or not auditor.has_lh_18:
+            warnings.append("SOP V4.0: 未检测到标准正文样式 font-size:15px 与 line-height:1.8")
+        if not auditor.has_underline:
+            warnings.append("SOP V4.0: 未检测到重点下划线 border-bottom:2px solid #52525B")
+        joined = " ".join(auditor.text_all)
+        if not re.search(r"\bEND\b\s*$", joined):
+            warnings.append("SOP V4.0: 文末未检测到 END 收尾标记")
+        if re.search(r"x\.com|twitter\.com", joined, re.I) and auditor.img_count == 0:
+            warnings.append("SOP V4.0: 正文提及 X/Twitter 但未检测到 <img>（严禁 HTML/CSS 伪造推文框）")
+
+    stats = {
+        "size_mb": round(size_mb, 3),
+        "span_leaf_count": auditor.span_leaf_count,
+        "img_count": auditor.img_count,
+        "gif_count": auditor.gif_count,
+    }
+    return errors, warnings, stats
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="微信公众号 HTML 合规校验与 V4.0 门禁检查")
+    ap.add_argument("file", nargs="?", help="纯 <section> HTML 文件路径")
+    ap.add_argument("--stdin", action="store_true", help="从 stdin 读取")
+    ap.add_argument("--sop-v4", action="store_true", help="启用 V4.0 排版规范附加检查")
+    ap.add_argument("--strict", action="store_true", help="严格模式：存在 WARNING 也返回退出码 1")
+    ap.add_argument("--max-mb", type=float, default=5.0, help="体积上限 MB（默认 5.0）")
+    args = ap.parse_args()
+
+    if args.stdin or not args.file:
+        html = sys.stdin.read()
+        name = "<stdin>"
+    else:
+        if not os.path.isfile(args.file):
+            print(f"ERROR: 找不到文件 {args.file}")
+            sys.exit(1)
+        with open(args.file, encoding="utf-8", errors="replace") as f:
+            html = f.read()
+        name = args.file
+
+    errors, warnings, stats = validate_html(html, sop_v4=args.sop_v4, max_mb=args.max_mb)
+    print(f"[validate_gzh_html] {name}")
+    print(f"  体积: {stats['size_mb']} MB ｜ span[leaf]: {stats['span_leaf_count']} 处 ｜ 图片/GIF: {stats['img_count']}/{stats['gif_count']}")
+    print(f"  结果: ERROR={len(errors)} ｜ WARNING={len(warnings)}")
+    for e in errors:
+        print(f"  [ERROR] {e}")
+    for w in warnings:
+        print(f"  [WARN]  {w}")
+
+    failed = bool(errors) or (args.strict and bool(warnings))
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    main()

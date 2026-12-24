@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}} · 公众号一键复制预览</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #FFFFFF;
+    color: #18181B;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  .gzh-toolbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 56px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E4E4E7;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    z-index: 99;
+  }
+  .gzh-meta {
+    font-size: 13px;
+    color: #52525B;
+    line-height: 1.4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding-right: 16px;
+  }
+  .gzh-meta strong { color: #18181B; }
+  .gzh-copy-btn {
+    background: #10B981;
+    color: #FFFFFF;
+    border: 0;
+    border-radius: 8px;
+    padding: 9px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, transform 0.08s ease;
+  }
+  .gzh-copy-btn:hover { background: #059669; }
+  .gzh-copy-btn:active { transform: translateY(1px); }
+  .gzh-toast {
+    position: fixed;
+    top: 68px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #18181B;
+    color: #FFFFFF;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 100;
+  }
+  .gzh-toast.show { opacity: 1; }
+  .gzh-stage {
+    max-width: 677px;
+    margin: 80px auto 72px;
+    padding: 20px 16px 40px;
+    background: #FFFFFF;
+    border: 1px solid #F4F4F5;
+    border-radius: 10px;
+  }
+</style>
+</head>
+<body>
+<div class="gzh-toolbar">
+  <span class="gzh-meta"><strong>{{TITLE}}</strong> · 纯白底公众号预览，点击右侧按钮直接复制到微信后台</span>
+  <button class="gzh-copy-btn" id="gzhCopyBtn" onclick="gzhCopyContent()">复制到公众号</button>
+</div>
+<div class="gzh-toast" id="gzhToast"></div>
+<main class="gzh-stage">
+  <div id="gzh-content">
+<!--GZH_CONTENT-->
+  </div>
+</main>
+<script>
+  function showToast(message) {
+    var el = document.getElementById("gzhToast");
+    el.textContent = message;
+    el.classList.add("show");
+    clearTimeout(el._timer);
+    el._timer = setTimeout(function () { el.classList.remove("show"); }, 2600);
+  }
+
+  function gzhCopyContent() {
+    var node = document.getElementById("gzh-content");
+    var html = node.innerHTML;
+    var text = node.innerText;
+    var btn = document.getElementById("gzhCopyBtn");
+    var ok = false;
+    var ta = document.createElement("textarea");
+    var onCopy = function (event) {
+      if (!event.clipboardData) return;
+      event.clipboardData.setData("text/html", html);
+      event.clipboardData.setData("text/plain", text);
+      event.preventDefault();
+    };
+    try {
+      document.addEventListener("copy", onCopy, { once: true });
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ok = document.execCommand("copy");
+    } catch (err) {
+      ok = false;
+    } finally {
+      if (ta.parentNode) ta.parentNode.removeChild(ta);
+      document.removeEventListener("copy", onCopy);
+    }
+    if (ok) {
+      showToast("已复制，去公众号编辑器 Ctrl/⌘+V 粘贴即可");
+      btn.textContent = "已复制";
+      setTimeout(function () { btn.textContent = "复制到公众号"; }, 2200);
+    } else {
+      showToast("复制被拦截，请改用 Chrome 或 Edge 打开后重试");
+    }
+  }
+</script>
+</body>
+</html>
