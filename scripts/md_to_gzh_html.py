@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""md_to_gzh_html.py — V6.0 原创净室 MIT 版 Markdown → 纯白底纯黑白灰（R=G=B）极简公众号 HTML 渲染器
+"""md_to_gzh_html.py — V6.5 双主题净室 MIT 版 Markdown → 微信公众号内联 HTML 渲染器
 
-视觉骨架（对齐极简几何编辑风，零彩色、零圆角堆砌、零阴影、零顶部阅读条、零固定签名）：
-- 全文严格纯黑白灰 R=G=B：#FFFFFF / #FAFAFA / #F2F2F2 / #E5E5E5 / #CCCCCC / #999999 / #666666 / #333333 / #1A1A1A / #000000
-- **加粗**  → 克制的纯黑加粗 <strong>（绝不再把所有加粗刷成下划线！）
-- <u>文字</u> 或 ++文字++ → 全篇精选 6–8 处的纯黑细下划线强调（border-bottom:1.5px solid #000000）
-- ==标签== → 极浅灰底 #F2F2F2 小标签（可选）
-- ## 章节标题 → 超大浅灰水印编号（01 / 02 / 03 / 04）+ 小号全大写英文标签 + 20px 纯黑标题 + 1px 细灰底线（每段 <p> 仅单一字号，适配微信编辑器）
-- ### 小节标题 → 左侧 3px 纯黑竖条小标题
-- ![说明](url) → 零圆角 1px #E5E5E5 细线框垂直居中独行大图 + 居中极简灰字说明（无说明则自动省略）
-- [待补真实素材：...] → 极简纯白浅灰提示槽位框（绝不伪造假图）
-- 装饰性空细线（章节线 / END 两侧短线）均内置 <span leaf=""><br></span>，防微信编辑器吞样式
-- 文末仅 1px 细灰短线 + 居中 END（零免责小字、零固定签名模板）
+支持两套完全独立原创的净室 MIT 排版皮肤（零第三方 AGPL 代码拷贝）：
+1. --theme mono-rgb（默认）：
+   严格纯黑白灰 R=G=B（#FFFFFF / #FAFAFA / #F2F2F2 / #E5E5E5 / #999999 / #666666 / #333333 / #1A1A1A / #000000），
+   适配 1,600–2,200 字高密度快节奏科技评测，零彩色、零顶部阅读条、零固定签名模板。
+2. --theme graphite-orange（深度长评可选）：
+   #F4F4F5 浅灰纸面外框 + 677px 纯白正文卡片 + #27272A 深炭标题/表头 + #F97316 橘色细下划线与重点竖条，
+   适配 2,500–3,500+ 字多模型横向压测长文。
+
+语法约定：
+- **加粗**  → 克制的加粗 <strong>（绝不再把所有加粗自动刷下划线！）
+- <u>文字</u> 或 ++文字++ → 精选 6–8 处重点下划线强调
+- ==标签== → 浅灰/浅橘底色小标签（可选）
+- ## 章节标题 → 01/02/03/04 编号章节头
+- ### 小节标题 → 左侧细竖条小标题
+- ![说明](url) → 1px 细线框垂直居中独行大图 + 居中说明（无说明则自动省略）
+- [待补真实素材：...] → 极简浅灰诚实待补槽位框（绝不伪造假图）
 """
 
 from __future__ import annotations
@@ -21,7 +26,7 @@ import argparse
 import html
 import re
 from pathlib import Path
-from typing import List, Tuple
+from typing import Dict, List, Tuple
 
 CJK_RE = re.compile(r"[\u4e00-\u9fff\u3400-\u4dbf]")
 INLINE_TOKEN_RE = re.compile(
@@ -31,17 +36,48 @@ PLACEHOLDER_RE = re.compile(r"^\[待补真实素材[:：]\s*(.+)\]$")
 
 CHAPTER_TAGS = ["SCENE", "BREAKDOWN", "EVIDENCE", "VERDICT", "CHECK", "NOTES"]
 
-# Strict R=G=B pure black-white-gray palette
-C_BG = "#FFFFFF"
-C_SUBTLE_BG = "#FAFAFA"
-C_TAG_BG = "#F2F2F2"
-C_RULE = "#E5E5E5"
-C_WATERMARK = "#E5E5E5"
-C_MUTED = "#999999"
-C_CAPTION = "#666666"
-C_BODY = "#333333"
-C_DARK = "#1A1A1A"
-C_BLACK = "#000000"
+THEMES: Dict[str, Dict[str, str]] = {
+    "mono-rgb": {
+        "outer_bg": "#FFFFFF",
+        "card_bg": "#FFFFFF",
+        "card_border": "0",
+        "subtle_bg": "#FAFAFA",
+        "tag_bg": "#F2F2F2",
+        "tag_fg": "#1A1A1A",
+        "rule": "#E5E5E5",
+        "watermark": "#E5E5E5",
+        "muted": "#999999",
+        "caption": "#666666",
+        "body": "#333333",
+        "dark": "#1A1A1A",
+        "black": "#000000",
+        "accent": "#000000",
+        "accent_soft": "#FAFAFA",
+        "placeholder_border": "#CCCCCC",
+        "th_bg": "#1A1A1A",
+        "th_fg": "#FFFFFF",
+    },
+    "graphite-orange": {
+        "outer_bg": "#F4F4F5",
+        "card_bg": "#FFFFFF",
+        "card_border": "1px solid #E4E4E7",
+        "subtle_bg": "#FAFAFA",
+        "tag_bg": "#FFF7ED",
+        "tag_fg": "#C2410C",
+        "rule": "#E4E4E7",
+        "watermark": "#E4E4E7",
+        "muted": "#71717A",
+        "caption": "#52525B",
+        "body": "#27272A",
+        "dark": "#18181B",
+        "black": "#18181B",
+        "accent": "#F97316",
+        "accent_soft": "#FFF7ED",
+        "placeholder_border": "#D4D4D8",
+        "th_bg": "#27272A",
+        "th_fg": "#FFFFFF",
+    },
+}
 
 
 def normalize_zh_punct(text: str) -> str:
@@ -75,7 +111,7 @@ def br_leaf(mode: str) -> str:
     return '<span leaf=""><br></span>' if mode == "copy" else "<br>"
 
 
-def render_inline(raw: str, mode: str) -> str:
+def render_inline(raw: str, mode: str, t: Dict[str, str]) -> str:
     out: List[str] = []
     pos = 0
     for m in INLINE_TOKEN_RE.finditer(raw):
@@ -87,34 +123,34 @@ def render_inline(raw: str, mode: str) -> str:
         if tok.startswith("<u>") and tok.endswith("</u>"):
             inner = normalize_zh_punct(tok[3:-4])
             out.append(
-                f'<span style="border-bottom:1.5px solid {C_BLACK};padding-bottom:1px;font-weight:600;color:{C_BLACK};">'
+                f'<span style="border-bottom:1.5px solid {t["accent"]};padding-bottom:1px;font-weight:600;color:{t["black"]};">'
                 f'{leaf(inner, mode)}</span>'
             )
         elif tok.startswith("++") and tok.endswith("++"):
             inner = normalize_zh_punct(tok[2:-2])
             out.append(
-                f'<span style="border-bottom:1.5px solid {C_BLACK};padding-bottom:1px;font-weight:600;color:{C_BLACK};">'
+                f'<span style="border-bottom:1.5px solid {t["accent"]};padding-bottom:1px;font-weight:600;color:{t["black"]};">'
                 f'{leaf(inner, mode)}</span>'
             )
         elif tok.startswith("**") and tok.endswith("**"):
             inner = normalize_zh_punct(tok[2:-2])
-            out.append(f'<strong style="color:{C_BLACK};font-weight:700;">{leaf(inner, mode)}</strong>')
+            out.append(f'<strong style="color:{t["black"]};font-weight:700;">{leaf(inner, mode)}</strong>')
         elif tok.startswith("==") and tok.endswith("=="):
             inner = normalize_zh_punct(tok[2:-2])
             out.append(
-                f'<span style="background:{C_TAG_BG};color:{C_DARK};padding:1px 6px;font-weight:600;">'
+                f'<span style="background:{t["tag_bg"]};color:{t["tag_fg"]};padding:1px 6px;font-weight:600;">'
                 f'{leaf(inner, mode)}</span>'
             )
         elif tok.startswith("~~") and tok.endswith("~~"):
             inner = normalize_zh_punct(tok[2:-2])
             out.append(
-                f'<span style="text-decoration:line-through;color:{C_MUTED};">{leaf(inner, mode)}</span>'
+                f'<span style="text-decoration:line-through;color:{t["muted"]};">{leaf(inner, mode)}</span>'
             )
         elif tok.startswith("`") and tok.endswith("`"):
             code_txt = tok[1:-1]
             out.append(
-                f'<span style="font-family:Consolas,Menlo,monospace;font-size:13.5px;background:{C_TAG_BG};'
-                f'color:{C_DARK};padding:1px 5px;">{leaf(code_txt, mode)}</span>'
+                f'<span style="font-family:Consolas,Menlo,monospace;font-size:13.5px;background:{t["subtle_bg"]};'
+                f'border:1px solid {t["rule"]};color:{t["dark"]};padding:1px 5px;">{leaf(code_txt, mode)}</span>'
             )
         elif tok.startswith("!["):
             im = re.match(r"!\[([^\]]*)\]\(([^)]+)\)", tok)
@@ -122,8 +158,8 @@ def render_inline(raw: str, mode: str) -> str:
                 alt = normalize_zh_punct(im.group(1).strip())
                 src = html.escape(im.group(2).strip(), quote=True)
                 img_block = (
-                    f'<section style="border:1px solid {C_RULE};padding:4px;margin:20px 10px '
-                    f'{"8px" if alt else "24px"};background:{C_BG};">'
+                    f'<section style="border:1px solid {t["rule"]};padding:4px;margin:20px 10px '
+                    f'{"8px" if alt else "24px"};background:{t["card_bg"]};">'
                     '<section style="margin:0;overflow:hidden;">'
                     f'<img src="{src}" alt="{html.escape(alt, quote=True)}" '
                     'style="width:100%;max-width:100%;height:auto;display:block;margin:0 auto;"/>'
@@ -131,7 +167,7 @@ def render_inline(raw: str, mode: str) -> str:
                 )
                 if alt:
                     img_block += (
-                        f'<p style="font-size:12px;color:{C_CAPTION};text-align:center;margin:0 10px 26px;'
+                        f'<p style="font-size:12px;color:{t["caption"]};text-align:center;margin:0 10px 26px;'
                         f'line-height:1.6;letter-spacing:0.3px;">{leaf(alt, mode)}</p>'
                     )
                 out.append(img_block)
@@ -141,7 +177,7 @@ def render_inline(raw: str, mode: str) -> str:
                 txt = normalize_zh_punct(lm.group(1))
                 href = html.escape(lm.group(2), quote=True)
                 out.append(
-                    f'<a href="{href}" style="color:{C_DARK};text-decoration:none;border-bottom:1px solid {C_CAPTION};">'
+                    f'<a href="{href}" style="color:{t["dark"]};text-decoration:none;border-bottom:1px solid {t["accent"]};">'
                     f'{leaf(txt, mode)}</a>'
                 )
         pos = m.end()
@@ -152,7 +188,7 @@ def render_inline(raw: str, mode: str) -> str:
     return "".join(out)
 
 
-def parse_table(lines: List[str], mode: str) -> str:
+def parse_table(lines: List[str], mode: str, t: Dict[str, str]) -> str:
     rows = []
     for ln in lines:
         cells = [c.strip() for c in ln.strip().strip("|").split("|")]
@@ -164,29 +200,37 @@ def parse_table(lines: List[str], mode: str) -> str:
     head = rows[0]
     body = rows[1:]
     th = "".join(
-        f'<th style="background:{C_DARK};color:{C_BG};font-size:13px;font-weight:700;'
-        f'text-align:left;padding:9px 10px;border:1px solid {C_DARK};">{render_inline(c, mode)}</th>'
+        f'<th style="background:{t["th_bg"]};color:{t["th_fg"]};font-size:13px;font-weight:700;'
+        f'text-align:left;padding:9px 10px;border:1px solid {t["th_bg"]};">{render_inline(c, mode, t)}</th>'
         for c in head
     )
     trs = []
     for ridx, r in enumerate(body):
-        bg = C_BG if ridx % 2 == 0 else C_SUBTLE_BG
+        bg = t["card_bg"] if ridx % 2 == 0 else t["subtle_bg"]
         tds = "".join(
-            f'<td style="background:{bg};color:{C_BODY};font-size:13px;line-height:1.6;'
-            f'padding:9px 10px;border-bottom:1px solid {C_RULE};vertical-align:top;">{render_inline(c, mode)}</td>'
+            f'<td style="background:{bg};color:{t["body"]};font-size:13px;line-height:1.6;'
+            f'padding:9px 10px;border-bottom:1px solid {t["rule"]};vertical-align:top;">{render_inline(c, mode, t)}</td>'
             for c in r
         )
         trs.append(f"<tr>{tds}</tr>")
     return (
         '<section style="margin:22px 10px 26px;overflow-x:auto;">'
-        f'<table style="width:100%;border-collapse:collapse;background:{C_BG};">'
+        f'<table style="width:100%;border-collapse:collapse;background:{t["card_bg"]};">'
         f'<thead><tr>{th}</tr></thead><tbody>{"".join(trs)}</tbody></table></section>'
     )
 
 
-def convert_markdown(md: str, mode: str = "copy", accent_hex: str = "#000000") -> Tuple[str, str]:
-    """Return (section_html, extracted_title). Strictly pure R=G=B grayscale."""
-    _ = accent_hex  # Kept for signature backward compatibility; V6 enforces R=G=B pure grayscale.
+def convert_markdown(
+    md: str,
+    mode: str = "copy",
+    accent_hex: str = "#000000",
+    theme: str = "mono-rgb",
+) -> Tuple[str, str]:
+    """Return (section_html, extracted_title). Themes: mono-rgb (strict R=G=B) | graphite-orange."""
+    _ = accent_hex
+    if theme not in THEMES:
+        raise ValueError(f"Unknown theme: {theme}. Choose from {list(THEMES)}")
+    t = THEMES[theme]
     lines = md.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n").split("\n")
     blocks: List[str] = []
     title = ""
@@ -199,7 +243,6 @@ def convert_markdown(md: str, mode: str = "copy", accent_hex: str = "#000000") -
             i += 1
             continue
 
-        # Code block (subtle light gray, zero dark bg)
         if stripped.startswith("```"):
             buf = []
             i += 1
@@ -209,162 +252,170 @@ def convert_markdown(md: str, mode: str = "copy", accent_hex: str = "#000000") -
             i += 1
             code_txt = "\n".join(buf)
             blocks.append(
-                f'<section style="margin:20px 10px 24px;padding:14px 16px;background:{C_SUBTLE_BG};'
-                f'border:1px solid {C_RULE};font-family:Consolas,Menlo,monospace;'
-                f'font-size:13px;line-height:1.65;color:{C_DARK};word-break:break-word;">'
+                f'<section style="margin:20px 10px 24px;padding:14px 16px;background:{t["subtle_bg"]};'
+                f'border:1px solid {t["rule"]};font-family:Consolas,Menlo,monospace;'
+                f'font-size:13px;line-height:1.65;color:{t["dark"]};word-break:break-word;">'
                 f'{leaf(code_txt, mode)}</section>'
             )
             continue
 
-        # Markdown table
         if stripped.startswith("|") and i + 1 < len(lines) and lines[i + 1].strip().startswith("|"):
             tlines = []
             while i < len(lines) and lines[i].strip().startswith("|"):
                 tlines.append(lines[i])
                 i += 1
-            blocks.append(parse_table(tlines, mode))
+            blocks.append(parse_table(tlines, mode, t))
             continue
 
-        # H1 title metadata (platform holds title outside body)
         if stripped.startswith("# ") and not title:
             title = normalize_zh_punct(stripped[2:].strip())
             i += 1
             continue
 
-        # Honest material placeholder slot: [待补真实素材：...]
         pm = PLACEHOLDER_RE.match(stripped)
         if pm:
             desc = normalize_zh_punct(pm.group(1).strip())
             blocks.append(
-                f'<section style="margin:20px 10px 24px;padding:16px 18px;background:{C_SUBTLE_BG};'
-                f'border:1px solid #CCCCCC;border-left:3px solid {C_DARK};">'
-                f'<p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:1.5px;color:{C_CAPTION};">'
+                f'<section style="margin:20px 10px 24px;padding:16px 18px;background:{t["accent_soft"]};'
+                f'border:1px solid {t["placeholder_border"]};border-left:3px solid {t["accent"]};">'
+                f'<p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:1.5px;color:{t["caption"]};">'
                 f'{leaf("待补真实素材", mode)}</p>'
-                f'<p style="margin:0;font-size:13.5px;line-height:1.7;color:{C_BODY};">{leaf(desc, mode)}</p>'
+                f'<p style="margin:0;font-size:13.5px;line-height:1.7;color:{t["body"]};">{leaf(desc, mode)}</p>'
                 '</section>'
             )
             i += 1
             continue
 
-        # H2 giant watermark chapter number (clean-room geometric minimalism)
         if stripped.startswith("## "):
             chapter_idx += 1
             heading = normalize_zh_punct(stripped[3:].strip())
             num = f"{chapter_idx:02d}"
             eng_tag = CHAPTER_TAGS[(chapter_idx - 1) % len(CHAPTER_TAGS)]
             top_gap = "34px" if chapter_idx == 1 else "52px"
-            # Hairline divider before chapter 2+
             if chapter_idx > 1:
                 blocks.append(
                     '<section style="padding:0 10px;">'
-                    f'<section style="height:1px;background:{C_RULE};margin:0;">{br_leaf(mode)}</section>'
+                    f'<section style="height:1px;background:{t["rule"]};margin:0;">{br_leaf(mode)}</section>'
                     '</section>'
                 )
-            blocks.append(
-                f'<section style="margin:{top_gap} 10px 24px;padding-bottom:16px;border-bottom:1px solid {C_RULE};">'
-                f'<p style="font-size:44px;font-weight:900;color:{C_WATERMARK};margin:0;line-height:1;letter-spacing:-2px;">'
-                f'{leaf(num, mode)}</p>'
-                f'<p style="font-size:10px;color:{C_MUTED};font-weight:500;letter-spacing:3px;margin:4px 0 6px;">'
-                f'{leaf(eng_tag, mode)}</p>'
-                f'<p style="font-size:20px;font-weight:800;color:{C_BLACK};margin:0;line-height:1.4;letter-spacing:0.3px;">'
-                f'{leaf(heading, mode)}</p>'
-                '</section>'
-            )
+            if theme == "graphite-orange":
+                blocks.append(
+                    f'<section style="margin:{top_gap} 10px 22px;padding-bottom:14px;border-bottom:1px solid {t["rule"]};">'
+                    f'<p style="margin:0 0 8px;">'
+                    f'<span style="background:{t["th_bg"]};color:#FFFFFF;font-size:11px;font-weight:700;'
+                    f'letter-spacing:1.5px;padding:2px 8px;">{leaf(num, mode)}</span>'
+                    f'<span style="font-size:10px;color:{t["accent"]};font-weight:700;letter-spacing:2.5px;margin-left:10px;">'
+                    f'{leaf(eng_tag, mode)}</span></p>'
+                    f'<p style="font-size:20px;font-weight:800;color:{t["black"]};margin:0;line-height:1.4;">'
+                    f'{leaf(heading, mode)}</p>'
+                    '</section>'
+                )
+            else:
+                blocks.append(
+                    f'<section style="margin:{top_gap} 10px 24px;padding-bottom:16px;border-bottom:1px solid {t["rule"]};">'
+                    f'<p style="font-size:44px;font-weight:900;color:{t["watermark"]};margin:0;line-height:1;letter-spacing:-2px;">'
+                    f'{leaf(num, mode)}</p>'
+                    f'<p style="font-size:10px;color:{t["muted"]};font-weight:500;letter-spacing:3px;margin:4px 0 6px;">'
+                    f'{leaf(eng_tag, mode)}</p>'
+                    f'<p style="font-size:20px;font-weight:800;color:{t["black"]};margin:0;line-height:1.4;letter-spacing:0.3px;">'
+                    f'{leaf(heading, mode)}</p>'
+                    '</section>'
+                )
             i += 1
             continue
 
-        # H3 minimal left hairline subheading
         if stripped.startswith("### "):
             heading = normalize_zh_punct(stripped[4:].strip())
             blocks.append(
-                f'<p style="margin:28px 10px 14px;padding-left:12px;border-left:3px solid {C_DARK};'
-                f'font-size:16px;font-weight:700;line-height:1.45;color:{C_BLACK};">{leaf(heading, mode)}</p>'
+                f'<p style="margin:28px 10px 14px;padding-left:12px;border-left:3px solid {t["accent"]};'
+                f'font-size:16px;font-weight:700;line-height:1.45;color:{t["black"]};">{leaf(heading, mode)}</p>'
             )
             i += 1
             continue
 
-        # Horizontal hairline rule
         if re.match(r"^-{3,}$", stripped):
             blocks.append(
                 '<section style="padding:18px 10px;">'
-                f'<section style="height:1px;background:{C_RULE};margin:0;">{br_leaf(mode)}</section>'
+                f'<section style="height:1px;background:{t["rule"]};margin:0;">{br_leaf(mode)}</section>'
                 '</section>'
             )
             i += 1
             continue
 
-        # Blockquote (no background fill, pure black left hairline)
         if stripped.startswith(">"):
             q_lines = []
             while i < len(lines) and lines[i].strip().startswith(">"):
                 q_lines.append(lines[i].strip().lstrip(">").strip())
                 i += 1
             q_txt = " ".join(q_lines)
+            q_bg = f'background:{t["subtle_bg"]};padding:12px 14px 12px 16px;' if theme == "graphite-orange" else 'padding:10px 0 10px 18px;'
             blocks.append(
-                f'<section style="margin:22px 10px 26px;padding:10px 0 10px 18px;border-left:2.5px solid {C_DARK};">'
-                f'<p style="margin:0;font-size:15.5px;font-weight:600;line-height:1.8;color:{C_BLACK};">'
-                f'{render_inline(q_txt, mode)}</p></section>'
+                f'<section style="margin:22px 10px 26px;{q_bg}border-left:2.5px solid {t["accent"]};">'
+                f'<p style="margin:0;font-size:15.5px;font-weight:600;line-height:1.8;color:{t["black"]};">'
+                f'{render_inline(q_txt, mode, t)}</p></section>'
             )
             continue
 
-        # Standalone image line
         if re.match(r"^!\[[^\]]*\]\([^)]+\)$", stripped):
-            blocks.append(render_inline(stripped, mode))
+            blocks.append(render_inline(stripped, mode, t))
             i += 1
             continue
 
-        # List item (plain minimal bullet)
         if re.match(r"^([-*+]|\d+[.、])\s+", stripped):
             item_txt = re.sub(r"^([-*+]|\d+[.、])\s+", "", stripped)
             blocks.append(
-                f'<p style="margin:0 10px 12px;padding-left:14px;font-size:15px;line-height:1.8;color:{C_BODY};text-align:justify;">'
-                f'{leaf("· ", mode)}{render_inline(item_txt, mode)}</p>'
+                f'<p style="margin:0 10px 12px;padding-left:14px;font-size:15px;line-height:1.8;color:{t["body"]};text-align:justify;">'
+                f'{leaf("· ", mode)}{render_inline(item_txt, mode, t)}</p>'
             )
             i += 1
             continue
 
-        # Regular paragraph
         blocks.append(
-            f'<p style="margin:0 10px 20px;font-size:15px;line-height:1.8;color:{C_BODY};'
-            f'text-align:justify;letter-spacing:0.3px;">{render_inline(stripped, mode)}</p>'
+            f'<p style="margin:0 10px 20px;font-size:15px;line-height:1.8;color:{t["body"]};'
+            f'text-align:justify;letter-spacing:0.3px;">{render_inline(stripped, mode, t)}</p>'
         )
         i += 1
 
-    # Pure geometric END hairline footer (no disclaimer, no signature template)
     blocks.append(
         '<section style="margin:40px 10px 16px;text-align:center;">'
         '<section style="display:flex;align-items:center;justify-content:center;">'
-        f'<span style="height:1px;width:48px;background:{C_RULE};margin-right:16px;">{br_leaf(mode)}</span>'
-        f'<span style="font-size:10px;color:{C_MUTED};letter-spacing:4px;font-weight:500;">{leaf("END", mode)}</span>'
-        f'<span style="height:1px;width:48px;background:{C_RULE};margin-left:16px;">{br_leaf(mode)}</span>'
+        f'<span style="height:1px;width:48px;background:{t["rule"]};margin-right:16px;">{br_leaf(mode)}</span>'
+        f'<span style="font-size:10px;color:{t["muted"]};letter-spacing:4px;font-weight:500;">{leaf("END", mode)}</span>'
+        f'<span style="height:1px;width:48px;background:{t["rule"]};margin-left:16px;">{br_leaf(mode)}</span>'
         '</section></section>'
     )
 
-    root = (
-        f'<section style="background:{C_BG};color:{C_BODY};max-width:677px;margin:0 auto;'
-        'padding:18px 0 28px;font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Hiragino Sans GB,Microsoft YaHei,sans-serif;'
+    inner = (
+        f'<section style="background:{t["card_bg"]};color:{t["body"]};max-width:677px;margin:0 auto;'
+        f'padding:18px 0 28px;border:{t["card_border"]};'
+        'font-family:-apple-system,BlinkMacSystemFont,PingFang SC,Hiragino Sans GB,Microsoft YaHei,sans-serif;'
         'font-size:15px;line-height:1.8;letter-spacing:0.3px;overflow-x:hidden;">\n'
         + "\n".join(blocks)
         + "\n</section>"
     )
+    if theme == "graphite-orange":
+        root = f'<section style="background:{t["outer_bg"]};padding:14px 8px;">\n{inner}\n</section>'
+    else:
+        root = inner
     return root, title
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Markdown → 纯白底纯黑白灰（R=G=B）极简公众号 HTML（V6.0）")
+    ap = argparse.ArgumentParser(description="Markdown → 双主题净室 MIT 公众号 HTML（V6.5）")
     ap.add_argument("input", help="输入 Markdown 草稿路径")
     ap.add_argument("-o", "--output", default="", help="输出纯 <section> HTML 路径")
     ap.add_argument("--mode", choices=["copy", "canvas"], default="copy", help="copy=Mode A(<span leaf>)；canvas=Mode B(纯静态)")
-    ap.add_argument("--accent", default="#000000", help="保留参数（V6.0 默认严格纯黑白灰 R=G=B）")
+    ap.add_argument("--theme", choices=["mono-rgb", "graphite-orange"], default="mono-rgb", help="mono-rgb=纯黑白灰(默认)；graphite-orange=石墨浅橙长评")
+    ap.add_argument("--accent", default="#000000", help="兼容保留参数")
     args = ap.parse_args()
 
     src = Path(args.input)
     md = src.read_text(encoding="utf-8-sig")
-    html_out, title = convert_markdown(md, mode=args.mode, accent_hex=args.accent)
+    html_out, title = convert_markdown(md, mode=args.mode, accent_hex=args.accent, theme=args.theme)
     out_path = Path(args.output) if args.output else src.with_suffix(".gzh.html")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(html_out, encoding="utf-8")
-    print(f"[md_to_gzh_html V6.0] OK ({args.mode}) -> {out_path} | title={title or '(none)'} | bytes={len(html_out.encode('utf-8'))}")
+    print(f"[md_to_gzh_html V6.5] OK (mode={args.mode}, theme={args.theme}) -> {out_path} | title={title or '(none)'} | bytes={len(html_out.encode('utf-8'))}")
     return 0
 
 

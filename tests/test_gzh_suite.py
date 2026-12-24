@@ -123,6 +123,30 @@ class TestGzhWriterV6(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertTrue(callable(gif_compress.main))
 
+    def test_graphite_orange_dual_theme_passes_allowlist(self):
+        md = (
+            "## 深度横评\n\n"
+            "这里有 **普通加粗** 与 <u>重点橘线判断</u>，还有 ==核心==。\n\n"
+            "> 一句观点结论。\n\n"
+            "| 维度 | A | B |\n| :--- | :--- | :--- |\n| 延迟 | 0.4s | 4.2s |\n"
+        )
+        sec, _ = md_to_gzh_html.convert_markdown(md, mode="copy", theme="graphite-orange")
+        self.assertIn("#F4F4F5", sec)
+        self.assertIn("#F97316", sec)
+        errs, warns, stats = validate_gzh_html.validate_html(sec, sop_v4=True, theme="graphite-orange")
+        self.assertEqual(errs, [], f"graphite-orange errs: {errs}")
+        self.assertEqual(warns, [], f"graphite-orange warns: {warns}")
+        self.assertEqual(stats["underline_count"], 1)
+
+    def test_v65_docs_and_lite_edition_exist(self):
+        for rel in [
+            "VERSION", "CHANGELOG.md", "README.en.md", "agents/openai.yaml",
+            "dist/gzh-writer-lite.md", "references/deai_rules.md",
+            "references/sensory_translation.md", "references/mode_cards/review.md",
+            "examples/sample_titles.md", "docs/readme-cover.svg",
+        ]:
+            self.assertTrue((ROOT / rel).is_file(), f"Missing {rel}")
+
 
 if __name__ == "__main__":
     unittest.main()

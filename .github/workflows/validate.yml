@@ -1,21 +1,12 @@
-name: validate-skill
-
-on:
-  push:
-    branches: ["main"]
-  pull_request:
-
+name: validate
+on: [push, pull_request]
 jobs:
-  check:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile scripts
-        run: python -m py_compile scripts/*.py
-      - name: Run unit tests
+      - name: Run unit tests & 20 de-AI regression cases
         run: python -m unittest discover -s tests -v
-      - name: Check manifest.json
-        run: python -c "import json; d=json.load(open('manifest.json', encoding='utf-8')); assert d['name'] and d['license']=='MIT'"

@@ -1,0 +1,4 @@
+interface:
+  display_name: "公众号科技评测写作引擎"
+  short_description: "真图门禁、去 AI 味自检、数字对账，以及一键复制到公众号的双主题纯白排版"
+  default_prompt: "帮我用 gzh-viral-review-writer 把这份素材写成一篇去 AI 味的公众号科技评测长文，按默认纯黑白灰 R=G=B 皮肤导出预览页。"

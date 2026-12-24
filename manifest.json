@@ -1,12 +1,20 @@
 {
   "name": "gzh-viral-review-writer",
-  "display_name": "微信公众号爆款评测长文写作引擎（V4.5）",
-  "version": "6.0.0",
-  "description": "微信公众号爆款 AI 评测与实测故事化长文写作流水线：内置三大硬门禁（首屏真图 / 英文截图原位全汉化 / 1.0x 原速 Base64 GIF）、2,500–3,500+ 字深度、融合 Humanizer-zh 的朱雀启发式去 AI 味（≤10/100）、一键 Markdown→纯白石墨极简 HTML 转换器（0 ERROR / 0 WARN）与双模式防白屏体检（MIT 协议，7 个原创脚本 + 单元测试）。",
+  "display_name": "微信公众号爆款评测长文写作引擎（V6.5）",
+  "version": "6.5.0",
+  "description": "面向中文 AI 与科技创作者的公众号长文写作与排版 Skill。内置双洁净室排版主题（纯黑白灰 R=G=B 默认皮肤 + 石墨浅橙长评皮肤）、15 条中文去 AI 味规则、四套体裁模式卡、标题/封面/正文数字三方对账、真图哈希清单与 1.0x 原速 GIF 压制脚本。MIT 协议，零第三方 Python 依赖。",
   "license": "MIT",
   "author": "zhengycsh",
   "homepage": "https://github.com/zhengycsh/bananapai-gzh-writer",
-  "triggers": ["写公众号", "公众号爆款", "公众号评测", "去 AI 味", "石墨极简", "gzh-viral-review-writer"],
+  "triggers": [
+    "写公众号",
+    "公众号爆款",
+    "公众号评测",
+    "去 AI 味",
+    "纯黑白灰排版",
+    "石墨极简",
+    "gzh-viral-review-writer"
+  ],
   "tags": ["公众号", "写作", "去AI味", "Markdown转公众号", "排版", "GIF", "评测"],
   "permissions": {
     "filesystem": "workspace_only",
