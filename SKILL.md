@@ -38,6 +38,7 @@ description: 微信公众号爆款 AI 评测与实测故事化长文写作流水
 | 石墨极简排版 Token | [references/gzh_graphite_minimal_tokens.md](references/gzh_graphite_minimal_tokens.md) | 主规范 · `#F4F4F5` + `677px` 白卡 + `#F97316` 橘线 + 双模区分 |
 | 防白屏与双检验收 | [references/canvas_zero_blank_screen.md](references/canvas_zero_blank_screen.md) | 主规范 · 零外链 Base64 + Playwright `JS=False/True` 双检 |
 | 踩坑复盘精华 | [references/writing_postmortems.md](references/writing_postmortems.md) | 主规范 · Lauren Tan / Claude 5.6 / Kimi / `07:00` 雷达教训 |
+| 去 AI 味深层编辑原则 | [references/humanizer_zh_principles.md](references/humanizer_zh_principles.md) | 主规范 · 融合 `Humanizer-zh` 事实/确定度保护与 6 类改写对照 |
 | 发稿自检与回执 | [references/quality-check.md](references/quality-check.md) | 主规范 · 7 项一键自检清单 + 标准回执 |
 | 旧版简洁内联示例 | [references/html_formatting_rules.md](references/html_formatting_rules.md) | 辅助 · 基础内联 HTML 片段 |
 | 横评 & 每日选题增补 | [references/yuanbao_benchmark_appendix.md](references/yuanbao_benchmark_appendix.md) | **次要参考** · 三道准入闸、不过度解读、修改痕迹、冲突裁决表 |

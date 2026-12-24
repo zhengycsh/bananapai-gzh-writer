@@ -1,8 +1,8 @@
 # bananapai-gzh-writer
 
-> **微信公众号爆款评测长文写作 × 实测故事化 × 石墨极简双模式预览页 Skill（Skill ID: `gzh-viral-review-writer` · V4.2 终极融合版 · MIT）**
+> **微信公众号爆款评测长文写作 × 实测故事化 × 石墨极简双模式预览页 Skill（Skill ID: `gzh-viral-review-writer` · V4.5 · MIT）**
 
-以 `writing_sop_bundle`（V4.2）为主规范、吸收横评与每日选题次要增补，面向 **Agent Skills 开放标准**（兼容 Antigravity / Claude Code / WorkBuddy / Cursor / Codex 等），内置 **6 个原创零依赖脚本**（`verify_dual_canvas.py` 双模式体检可选 Playwright）。
+以 `writing_sop_bundle`（V4.2）为主规范、吸收横评/每日选题增补与 `Humanizer-zh` 深层编辑原则，面向 **Agent Skills 开放标准**（兼容 Antigravity / Claude Code / WorkBuddy / Cursor / Codex 等），内置 **7 个原创零依赖脚本**（新增一键 **`md_to_gzh_html.py`** 自动转换器）+ **`tests/` 自动化单测与 GitHub Actions CI**。
 
 ---
 
@@ -17,12 +17,18 @@ gzh-viral-review-writer/
 │   ├── html_formatting_rules.md       # 纯白底 #FFFFFF 排版规范、5大截图类型、粉底封面规范
 │   └── quality-check.md               # 无真图不开工一票否决 + 7 项自检清单 + 核验回执模板
 ├── scripts/
+│   ├── md_to_gzh_html.py              # STEP 5: 一键 Markdown → 纯白石墨极简 HTML（Mode A/B，0 ERROR / 0 WARN）
 │   ├── media_manifest.py              # STEP 1: ffprobe 检验 + SHA-256 去重 + 溯源映射表
 │   ├── zhuque_heuristic_check.py      # STEP 2–3: 字数门禁 + 禁词/SOP腔 + 朱雀启发式评分 (≤10/100)
 │   ├── gif_compress.py                # STEP 4: 两遍 FFmpeg 1.0x 高清 GIF 压制 (0.7–1.1 MB)
 │   ├── validate_gzh_html.py           # STEP 5: 公众号 HTML 合规 + V4.0 门禁校验 (0 ERROR / 0 WARN)
 │   ├── verify_dual_canvas.py          # STEP 7: Mode A/B 双模式逐 URI Base64 体检 + Playwright 双检
 │   └── wrap_preview.py                # STEP 5/7: 生成唯一一键复制预览页 HTML (≤5 MB)
+├── examples/
+│   └── sample_review.md               # 脱敏实测故事化示范长文
+├── tests/
+│   └── test_gzh_suite.py              # 零依赖 unittest 自动化校验套件
+├── .github/workflows/validate.yml     # CI 自动语法/单测/manifest 门禁
 ├── assets/
 │   └── preview-template.html          # 纯白底「复制到公众号」预览外壳
 ├── README.md
