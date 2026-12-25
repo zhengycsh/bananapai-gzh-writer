@@ -1,7 +1,7 @@
 {
   "name": "gzh-viral-review-writer",
   "display_name": "微信公众号爆款评测长文写作引擎（V6.5）",
-  "version": "7.0.0",
+  "version": "8.0.0",
   "description": "面向中文 AI 与科技创作者的公众号长文写作与排版 Skill。内置双洁净室排版主题（纯黑白灰 R=G=B 默认皮肤 + 石墨浅橙长评皮肤）、15 条中文去 AI 味规则、四套体裁模式卡、标题/封面/正文数字三方对账、真图哈希清单与 1.0x 原速 GIF 压制脚本。MIT 协议，零第三方 Python 依赖。",
   "license": "MIT",
   "author": "zhengycsh",

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="./CHANGELOG.md"><img alt="Release" src="https://img.shields.io/badge/release-v7.0.0-DC2626?style=flat-square"></a>
+  <a href="./CHANGELOG.md"><img alt="Release" src="https://img.shields.io/badge/release-v8.0.0-DC2626?style=flat-square"></a>
   <a href="./LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-111827?style=flat-square"></a>
   <a href="https://agentskills.io"><img alt="Agent Skills" src="https://img.shields.io/badge/Agent_Skills-standard-4B5563?style=flat-square"></a>
   <img alt="Python" src="https://img.shields.io/badge/python-3.9%2B-374151?style=flat-square">
@@ -93,6 +93,15 @@ python scripts/validate_gzh_html.py out/sec.html --theme mono-rgb --sop-v4 --rgb
 python scripts/wrap_preview.py out/sec.html --title "示例预览" -o out/preview.html
 python scripts/verify_dual_canvas.py out/preview.html --mode copy
 ```
+
+## 已合法整合的上游源码（MIT）
+
+| 上游仓库 | 协议 / Commit | 本仓保留路径 | 联合调用入口 |
+| :--- | :--- | :--- | :--- |
+| [KKKKhazix/human-writing](https://github.com/KKKKhazix/human-writing) | `MIT` · `288297b6c2` | `upstream/human-writing/`（含 `scripts/check_prose.py` 与 `LICENSE`） | `python scripts/run_all_prose_checks.py draft.md` |
+| [KKKKhazix/khazix-skills](https://github.com/KKKKhazix/khazix-skills) | `MIT` · `d7d6b2b20e` | `upstream/khazix-writer/`（`khazix-writer/` 与 `LICENSE`） | 写作骨架与风格方法参考 |
+| [op7418/Humanizer-zh](https://github.com/op7418/Humanizer-zh) | `MIT` · `f4518a8eab` | `upstream/humanizer-zh/`（规则与 `fixtures/` + `LICENSE`） | 中文去 AI 味对照基线 |
+| [JimLiu/baoyu-skills](https://github.com/JimLiu/baoyu-skills) | `MIT` · `bf1ff076e2` | `upstream/baoyu-md-to-html/`（`main.ts` 与 `LICENSE`） | Markdown→HTML 参考实现 |
 
 ## 常见问题与边界
 

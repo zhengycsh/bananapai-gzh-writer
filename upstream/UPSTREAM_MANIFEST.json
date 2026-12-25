@@ -1,0 +1,41 @@
+{
+  "policy": "MIT/Apache-2.0 source-level integration; original LICENSE texts preserved verbatim",
+  "sources": [
+    {
+      "slug": "human-writing",
+      "repo": "https://github.com/KKKKhazix/human-writing",
+      "spdx": "MIT",
+      "commit_sha": "288297b6c2d9b6df23e0ceb64888443f15cfbcc3",
+      "license_file": "upstream/human-writing/LICENSE",
+      "imported_scope": "scripts/check_prose.py, references/*, dist/human-writing-lite.md",
+      "modifications": "Integrated directly via scripts/run_all_prose_checks.py alongside zhuque_heuristic_check.py."
+    },
+    {
+      "slug": "khazix-skills",
+      "repo": "https://github.com/KKKKhazix/khazix-skills",
+      "spdx": "MIT",
+      "commit_sha": "d7d6b2b20e6372e9be012d57897b7113d49b4f96",
+      "license_file": "upstream/khazix-writer/LICENSE",
+      "imported_scope": "khazix-writer/ (SKILL.md + references/*)",
+      "modifications": "Preserved verbatim as MIT baseline; extended with real-screenshot gate, dual clean-room WeChat themes, and 3-way numeric sync."
+    },
+    {
+      "slug": "Humanizer-zh",
+      "repo": "https://github.com/op7418/Humanizer-zh",
+      "spdx": "MIT",
+      "commit_sha": "f4518a8eab97b8bfebc66a89d34320a89bef6930",
+      "license_file": "upstream/humanizer-zh/LICENSE",
+      "imported_scope": "SKILL.md + tests/fixtures/*",
+      "modifications": "Preserved verbatim as Chinese de-AI rules and benchmark fixtures."
+    },
+    {
+      "slug": "baoyu-skills",
+      "repo": "https://github.com/JimLiu/baoyu-skills",
+      "spdx": "MIT",
+      "commit_sha": "bf1ff076e25f8da4a339eb1c8cf03361fea5ea4c",
+      "license_file": "upstream/baoyu-md-to-html/LICENSE",
+      "imported_scope": "skills/baoyu-markdown-to-html (SKILL.md + scripts/main.ts + main.test.ts)",
+      "modifications": "MIT Markdown-to-HTML reference implementation; paired with our zero-dep WeChat <span leaf> dual-skin Python renderer."
+    }
+  ]
+}
