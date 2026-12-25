@@ -106,7 +106,7 @@ class WechatHtmlAuditor(HTMLParser):
                 self.has_lh_18 = True
             if DARK_BG_RE.search(style) and not CODE_STYLE_RE.search(style):
                 self.dark_bgs += 1
-            if tag == "p" and re.search(r"font-size\s*:\s*44px", style, re.I):
+            if tag == "p" and re.search(r"font-size\s*:\s*(?:44|48)px", style, re.I):
                 self.chapter_count += 1
             if tag == "span" and re.search(r"letter-spacing\s*:\s*1\.5px;padding:2px 8px", style, re.I):
                 self.chapter_count += 1

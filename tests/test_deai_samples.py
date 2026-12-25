@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
 import check_title_sync  # noqa: E402
+import score_viral_hooks  # noqa: E402
 import zhuque_heuristic_check  # noqa: E402
 
 AI_BAD_CASES = [
@@ -67,6 +68,15 @@ class TestDeaiSamples(unittest.TestCase):
         )
         self.assertFalse(bad["passed"])
         self.assertTrue(any("9" in e for e in bad["errors"]))
+
+    def test_score_viral_hooks_ranks_strong_over_generic(self):
+        ranked = score_viral_hooks.rank_titles([
+            "浅析 AI 会员选择方案与 PR 深度解析",
+            "昨晚 1400 元账单打脸后我彻底清醒：普通人根本用不着开 5 个 AI 会员，实测只留 1 个省下 8 成",
+        ], cover="每年少交1400块")
+        self.assertGreater(ranked[0]["score"], ranked[1]["score"])
+        self.assertGreaterEqual(ranked[0]["score"], 75)
+        self.assertEqual(ranked[1]["breakdown"]["clean"], 0)
 
 
 if __name__ == "__main__":

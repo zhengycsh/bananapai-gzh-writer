@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="./CHANGELOG.md"><img alt="Release" src="https://img.shields.io/badge/release-v6.5.0-DC2626?style=flat-square"></a>
+  <a href="./CHANGELOG.md"><img alt="Release" src="https://img.shields.io/badge/release-v7.0.0-DC2626?style=flat-square"></a>
   <a href="./LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-111827?style=flat-square"></a>
   <a href="https://agentskills.io"><img alt="Agent Skills" src="https://img.shields.io/badge/Agent_Skills-standard-4B5563?style=flat-square"></a>
   <img alt="Python" src="https://img.shields.io/badge/python-3.9%2B-374151?style=flat-square">
@@ -81,7 +81,8 @@ npx skills add zhengycsh/bananapai-gzh-writer
 # 1. 去 AI 味与 SOP 全门禁体检
 python scripts/zhuque_heuristic_check.py examples/sample_review.md --min-chars 2500 --max-chars 0
 
-# 2. 标题 / 封面 / 正文数字三方对账
+# 2. 标题爆款钩子 5 维打分排序 + 标题/封面/正文三方数字对账
+python scripts/score_viral_hooks.py --title "1400元账单打脸后我才懂：普通人根本用不着同时开5个AI会员，实测3步省下8成续费" --cover "1400元账单，只留1个"
 python scripts/check_title_sync.py --title "1400元账单打脸后我才懂：普通人根本用不着同时开5个AI会员，实测3步省下8成续费" --cover "1400元账单，只留1个" --body examples/sample_review.md
 
 # 3. 转换为公众号内联 HTML（可换 --theme graphite-orange）

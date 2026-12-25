@@ -39,7 +39,7 @@ class TestGzhWriterV6(unittest.TestCase):
         )
         html_out, title = md_to_gzh_html.convert_markdown(md, mode="copy")
         self.assertIn("一夜实测", title)
-        self.assertIn('font-size:44px;font-weight:900;color:#E5E5E5', html_out)
+        self.assertIn('font-size:48px;font-weight:900;color:#E5E5E5', html_out)
         self.assertIn('<strong style="color:#000000;font-weight:700;"><span leaf="">普通加粗</span></strong>', html_out)
         self.assertIn("待补真实素材", html_out)
         errors, warnings, stats = validate_gzh_html.validate_html(html_out, sop_v4=True, rgb_grayscale=True)

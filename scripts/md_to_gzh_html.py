@@ -200,16 +200,16 @@ def parse_table(lines: List[str], mode: str, t: Dict[str, str]) -> str:
     head = rows[0]
     body = rows[1:]
     th = "".join(
-        f'<th style="background:{t["th_bg"]};color:{t["th_fg"]};font-size:13px;font-weight:700;'
-        f'text-align:left;padding:9px 10px;border:1px solid {t["th_bg"]};">{render_inline(c, mode, t)}</th>'
+        f'<th style="background:{t["th_bg"]};color:{t["th_fg"]};font-size:12.5px;font-weight:700;'
+        f'letter-spacing:0.3px;text-align:left;padding:11px 12px;border:1px solid {t["th_bg"]};font-variant-numeric:tabular-nums;">{render_inline(c, mode, t)}</th>'
         for c in head
     )
     trs = []
     for ridx, r in enumerate(body):
         bg = t["card_bg"] if ridx % 2 == 0 else t["subtle_bg"]
         tds = "".join(
-            f'<td style="background:{bg};color:{t["body"]};font-size:13px;line-height:1.6;'
-            f'padding:9px 10px;border-bottom:1px solid {t["rule"]};vertical-align:top;">{render_inline(c, mode, t)}</td>'
+            f'<td style="background:{bg};color:{t["body"]};font-size:13px;line-height:1.65;'
+            f'padding:11px 12px;border-bottom:1px solid {t["rule"]};vertical-align:top;font-variant-numeric:tabular-nums;">{render_inline(c, mode, t)}</td>'
             for c in r
         )
         trs.append(f"<tr>{tds}</tr>")
@@ -301,23 +301,23 @@ def convert_markdown(
             if theme == "graphite-orange":
                 blocks.append(
                     f'<section style="margin:{top_gap} 10px 22px;padding-bottom:14px;border-bottom:1px solid {t["rule"]};">'
-                    f'<p style="margin:0 0 8px;">'
+                    f'<p style="margin:0 0 10px;">'
                     f'<span style="background:{t["th_bg"]};color:#FFFFFF;font-size:11px;font-weight:700;'
-                    f'letter-spacing:1.5px;padding:2px 8px;">{leaf(num, mode)}</span>'
-                    f'<span style="font-size:10px;color:{t["accent"]};font-weight:700;letter-spacing:2.5px;margin-left:10px;">'
+                    f'letter-spacing:1.5px;padding:3px 9px;font-variant-numeric:tabular-nums;">{leaf(num, mode)}</span>'
+                    f'<span style="font-size:10px;color:{t["accent"]};font-weight:700;letter-spacing:2.8px;margin-left:10px;">'
                     f'{leaf(eng_tag, mode)}</span></p>'
-                    f'<p style="font-size:20px;font-weight:800;color:{t["black"]};margin:0;line-height:1.4;">'
+                    f'<p style="font-size:21px;font-weight:800;color:{t["black"]};margin:0;line-height:1.38;letter-spacing:-0.2px;">'
                     f'{leaf(heading, mode)}</p>'
                     '</section>'
                 )
             else:
                 blocks.append(
-                    f'<section style="margin:{top_gap} 10px 24px;padding-bottom:16px;border-bottom:1px solid {t["rule"]};">'
-                    f'<p style="font-size:44px;font-weight:900;color:{t["watermark"]};margin:0;line-height:1;letter-spacing:-2px;">'
+                    f'<section style="margin:{top_gap} 10px 26px;padding-bottom:16px;border-bottom:1px solid {t["rule"]};">'
+                    f'<p style="font-size:48px;font-weight:900;color:{t["watermark"]};margin:0;line-height:0.96;letter-spacing:-2.5px;font-variant-numeric:tabular-nums;">'
                     f'{leaf(num, mode)}</p>'
-                    f'<p style="font-size:10px;color:{t["muted"]};font-weight:500;letter-spacing:3px;margin:4px 0 6px;">'
+                    f'<p style="font-size:10px;color:{t["muted"]};font-weight:600;letter-spacing:3.2px;margin:6px 0 8px;">'
                     f'{leaf(eng_tag, mode)}</p>'
-                    f'<p style="font-size:20px;font-weight:800;color:{t["black"]};margin:0;line-height:1.4;letter-spacing:0.3px;">'
+                    f'<p style="font-size:21px;font-weight:800;color:{t["black"]};margin:0;line-height:1.38;letter-spacing:-0.2px;">'
                     f'{leaf(heading, mode)}</p>'
                     '</section>'
                 )
@@ -348,10 +348,12 @@ def convert_markdown(
                 q_lines.append(lines[i].strip().lstrip(">").strip())
                 i += 1
             q_txt = " ".join(q_lines)
-            q_bg = f'background:{t["subtle_bg"]};padding:12px 14px 12px 16px;' if theme == "graphite-orange" else 'padding:10px 0 10px 18px;'
+            q_bg = f'background:{t["subtle_bg"]};padding:14px 16px 14px 18px;' if theme == "graphite-orange" else 'padding:12px 0 12px 20px;'
             blocks.append(
-                f'<section style="margin:22px 10px 26px;{q_bg}border-left:2.5px solid {t["accent"]};">'
-                f'<p style="margin:0;font-size:15.5px;font-weight:600;line-height:1.8;color:{t["black"]};">'
+                f'<section style="margin:24px 10px 28px;{q_bg}border-left:2.5px solid {t["accent"]};">'
+                f'<p style="margin:0 0 2px;font-family:Georgia,serif;font-size:28px;line-height:0.9;color:{t["watermark"]};font-weight:700;">'
+                f'{leaf("“", mode)}</p>'
+                f'<p style="margin:0;font-size:16px;font-weight:600;line-height:1.82;color:{t["black"]};letter-spacing:0.2px;">'
                 f'{render_inline(q_txt, mode, t)}</p></section>'
             )
             continue
