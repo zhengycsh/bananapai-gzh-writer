@@ -208,6 +208,8 @@ def validate_html(
             warnings.append("命中顶部阅读提示条禁区")
         if re.search(r"免责声明|仅供参考不构成投资", joined):
             warnings.append("命中冗余文末免责小字")
+        if re.search(r"background(?:-color)?\s*:\s*#(?:f6f5f1|f5f5f7|ce556c)\b", html, re.I):
+            errors.append("SOP v3 强制纯白底 #FFFFFF：检测到已淘汰底色（#F6F5F1 / #F5F5F7 / #CE556C）")
         if re.search(r"x\.com|twitter\.com", joined, re.I) and auditor.img_count == 0 and "待补真实素材" not in joined:
             warnings.append("正文提及 X/Twitter 但未检测到 <img> 且无待补真实素材槽位")
 
@@ -242,7 +244,7 @@ def main() -> None:
     ap.add_argument("--stdin", action="store_true", help="从 stdin 读取")
     ap.add_argument("--theme", choices=["mono-rgb", "graphite-orange"], default="mono-rgb", help="排版主题色域")
     ap.add_argument("--sop-v4", action="store_true", help="启用纯白底极简 SOP 附加检查")
-    ap.add_argument("--rgb-grayscale", action="store_true", help="强制校验 mono-rgb 主题 100% 纯黑白灰 R=G=B")
+    ap.add_argument("--rgb-grayscale", action="store_true", help="强制校验 mono-rgb 主题 100%% 纯黑白灰 R=G=B")
     ap.add_argument("--strict", action="store_true", help="严格模式：存在 WARNING 也返回退出码 1")
     ap.add_argument("--max-mb", type=float, default=5.0, help="体积上限 MB（默认 5.0）")
     args = ap.parse_args()

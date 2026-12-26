@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-zhuque_heuristic_check.py — V6.0 公众号科技评测通用 SOP 全门禁自检（零依赖）
+zhuque_heuristic_check.py — SOP v3 公众号科技评测全门禁自检（零依赖）
 
-对齐最新 SOP 规格：
-- 正文可见中文字符：默认 1,600–2,200 字（支持 --min-chars / --max-chars 自定义；--max-chars 0 不限上限）
+对齐 SOP v3 现行规格：
+- 正文可见中文字符：默认观点/评测 900–1,400（硬上限 1,500）；--tutorial 教程 1,600–2,400
 - 标题：40–55 字区间校验（--strict-title-len 开启硬失败）+ 营销禁词/工程黑话
 - 禁止清单/汇报腔、AI 过渡词、对称句式、虚浮形容词、看图废话、假大空收尾、滥用破折号
 - 视觉锚点密度审计：统计 ![...] 与 [待补真实素材：...]（建议 110–160 字/个）
@@ -50,7 +50,7 @@ SOP_REPORT_WORDS = [
     "第一步", "第二步", "第三步", "第一个坑", "第二个坑", "核心方法论", "真实家底", "复盘总结",
     "闭环", "抓手", "赋能", "维度", "颗粒度", "心智", "链路", "对齐", "拉通", "系统化沉淀",
     "众所周知", "不得不说", "兄弟们", "家人们", "今天给大家带来一款", "今天给大家分享",
-    "如图所示", "下面这张图", "上图可以看到",
+    "如图所示", "下面这张图", "上图可以看到", "看出来了吗", "听到这儿谁不痒一下", "冷清。真冷清",
 ]
 
 SYMMETRIC_PATTERNS = [
@@ -325,22 +325,31 @@ def evaluate(
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="公众号科技评测 SOP V6.0 全门禁启发式自检")
+    ap = argparse.ArgumentParser(description="公众号科技评测 SOP v3（极高 eCPM 版）全门禁启发式自检")
     ap.add_argument("file", help="正文 Markdown/文本路径，或 '-' 从 stdin 读取")
     ap.add_argument("--title", default="", help="主标题")
-    ap.add_argument("--min-chars", type=int, default=1600, help="最少可见中文字符（默认 1600）")
-    ap.add_argument("--max-chars", type=int, default=2200, help="建议最多可见中文字符（默认 2200，0 表示不限）")
+    ap.add_argument("--tutorial", action="store_true", help="零基础教程档（1600–2400 汉字）")
+    ap.add_argument("--min-chars", type=int, default=0, help="最少可见中文字符（默认：观点/评测 900，教程 1600）")
+    ap.add_argument("--max-chars", type=int, default=0, help="最多可见中文字符（默认：观点/评测 1500 硬上限，教程 2400；-1 不限）")
     ap.add_argument("--max-score", type=int, default=10, help="最高允许 AI 味评分（默认 10）")
     ap.add_argument("--strict-title-len", action="store_true", help="标题不在 40–55 字时硬失败")
     ap.add_argument("--json", action="store_true", help="输出 JSON 格式结果")
     args = ap.parse_args()
 
+    min_c = args.min_chars if args.min_chars > 0 else (1600 if args.tutorial else 900)
+    if args.max_chars == -1:
+        max_c = 0
+    elif args.max_chars > 0:
+        max_c = args.max_chars
+    else:
+        max_c = 2400 if args.tutorial else 1500
+
     raw = sys.stdin.read() if args.file == "-" else open(args.file, encoding="utf-8-sig", errors="replace").read()
     res = evaluate(
         raw,
         title=args.title,
-        min_chars=args.min_chars,
-        max_chars=args.max_chars,
+        min_chars=min_c,
+        max_chars=max_c,
         max_score=args.max_score,
         strict_title_len=args.strict_title_len,
     )
@@ -349,7 +358,7 @@ def main() -> None:
     else:
         status = "PASS" if res["passed"] else "FAIL"
         va = res["visual_anchors"]
-        print(f"[zhuque_heuristic_check V6.0] {status}")
+        print(f"[zhuque_heuristic_check SOP-v3] {status}")
         print(f"  可见中文字符: {res['visible_cjk_chars']}（区间 {res['min_chars']}–{res['max_chars'] or '∞'}）")
         print(f"  段落/均长: {res['paragraphs']} 段 / {res['avg_para_cjk_chars']} 字/段 ｜ 开篇4段: {res['opener_4_para_cjk']} 字（≤220）")
         print(f"  视觉锚点: {va['total']} 个（真图 {va['images']} + 待补槽位 {va['placeholders']} ｜ {va['chars_per_anchor']} 字/个）")

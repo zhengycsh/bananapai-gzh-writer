@@ -1,50 +1,64 @@
 ---
 name: gzh-viral-review-writer
-description: 微信公众号 AI 与科技评测长文写作及排版 Skill（V6.5）。内置双洁净室 MIT 排版皮肤（默认纯黑白灰 R=G=B / 可选石墨浅橙长评）、真图哈希门禁、15 条中文去 AI 味规则、4 套体裁模式卡、标题/封面/正文数字三方对账、1.0x 原速高清 GIF 压制与防白屏双检。触发场景：写公众号评测/教程/评论/拆解长文、去 AI 味审改、Markdown 转一键复制公众号 HTML、检查标题数字对齐。不用于小红书图卡或短视频渲染。
+description: 微信公众号科技评测与教程 Skill（V9.0 / SOP v3 · 写作与质检解耦版）。把写作（4 条内容铁律 + 整段黄金范本）与排版质检（纯白 #FFFFFF R=G=B + 字数/禁词/HTML 脚本硬校验）彻底拆开，按题材触发商业对比块，去掉幽灵门禁。观点/评测 900–1,400 字（硬上限 1,500），教程 1,600–2,400 字。不用于小红书图卡或短视频渲染。
 ---
 
-# gzh-viral-review-writer
+# gzh-viral-review-writer（V9.0 · 写作与质检解耦版）
 
-把散落的实测踩坑、截图与笔记，整理成读者愿意划到底、可直接一键粘贴进公众号编辑器的干净长文。
+> **核心设计原则**：别让大模型一边写文章、一边背 22 条 CSS 与回执清单。
+> **写作阶段**只专注 4 条内容铁律 + 读整段黄金范本；**下划线、纯白 HTML、字数与禁词校验**全部交给后置 Python 脚本。
 
 ## 一、先选模式卡（按需只读一份）
 
-- 新模型/工具实测评测（默认）：读取 `references/mode_cards/review.md`
-- 教程与工作流实操：读取 `references/mode_cards/tutorial.md`
-- 行业事件与观点评论：读取 `references/mode_cards/commentary.md`
-- 标杆作品与爆款拆解：读取 `references/mode_cards/breakdown.md`
+- **新模型 / 工具实测评测**（默认，`900–1,400` 汉字，硬上限 `1,500`）：`references/mode_cards/review.md`
+- **零基础教程 / 工具实操**（`1,600–2,400` 汉字）：`references/mode_cards/tutorial.md`
+- **科技观点 / 行业评论**（`900–1,400` 汉字，硬上限 `1,500`）：`references/mode_cards/commentary.md`
+- **标杆作品与爆款拆解**（`900–1,400` 汉字，硬上限 `1,500`）：`references/mode_cards/breakdown.md`
 
-默认采用 **`mono-rgb`（纯黑白灰 `R=G=B`）**、`1,600–2,200` 可见中文字、`40–55` 字主标题、`≤ 220` 字四段开篇钩子、`≤ 4` 个大标题、`6–8` 处 `<u>...</u>` 细黑下划线（普通 `**加粗**` 不自动划线）。若要写 `2,500–3,500+` 字多模型深度横评，切换 `--theme graphite-orange`（`#F4F4F5` 纸面外框 + `#FFFFFF` 白卡 + `#F97316` 橘色下划线）并放宽 `--min-chars 2500 --max-chars 0`。
+## 二、写作阶段：只盯这 4 条内容铁律
 
-## 二、不可退让的硬底线
+动笔前先读 `references/style_examples.md`（5 段整段黄金范本），然后**只管这 4 件事**：
 
-1. **没真图不硬编**：首屏放真实高清原帖/榜单截图，拿不到就诚实留 `[待补真实素材：来源平台 + 画面内容 + 对应论点]`，禁止 HTML/CSS 伪造推文框，禁止虚构数字或评价。
-2. **纯中文友好**：英文界面按钮、菜单和报错原文出现时紧跟大白话中文翻译；冷参数先翻译成日常体感（见 `references/sensory_translation.md`）。
-3. **去 AI 味硬校验**：按 `references/deai_rules.md` 清掉汇报腔、过渡词、对称排比、空洞形容词和滥用破折号。
-4. **双皮肤零损坏交付**：单文件 HTML `≤ 5 MB`，必备 `<meta charset="utf-8">` 与 `viewport`，零外链崩图，支持 Mode A（`<span leaf="">` 一键复制）与 Mode B（纯静态预览）。
+1. **1 个反常识主判断**：整篇围绕一个可证伪、普通人听得懂的判断推进，不写面面俱到的说明书。
+2. **一手真图与实测证据**：首屏第 1 张必须是主题相关真实高热原帖或官方页面截图（严禁 HTML 伪造推文框）；拿不到真图宁可停工汇报，不编数字、不造对比。
+3. **技术参数感官翻译**：遇到指标、CLI、编码术语，先翻译成普通人能看见、听见或感觉到的日常体感（对照表见 `references/sensory_translation.md`）。
+4. **大方坦白短板 + 自然收尾**：不演戏、不硬塞咖啡道具或刻意短叹；说完好话也交代真实局限，用普通人能接话的问题收尾。
 
-## 三、标准工作流（命令按需跑）
+### 商业 / eCPM 锚点（按题材触发，禁止硬插硬广）
 
-1. **核素材指纹与去重**：`python scripts/media_manifest.py img1.png img2.png`
-2. **压制 1.0x 原速 GIF（如需动图）**：`python scripts/gif_compress.py demo.mp4 demo.gif --start 00:00:03 --duration 2.5 --width 460 --fps 9 --colors 112`
-3. **写稿与去 AI 味自检**：
-   `python scripts/zhuque_heuristic_check.py draft.md --title "主标题"`（长评模式加 `--min-chars 2500 --max-chars 0`）
-4. **标题 / 封面 / 正文三方对账**：
+- **工具 / 模型评测 & 教程**：中后段自然嵌入 **1 块工具 / 订阅 / API 成本对比表** 或可抄作业选型清单。
+- **行业事件 / 科技观点**：改为嵌入 **1 块「普通人行动清单 / 避坑对照」**，避免中后段突然跳变硬广、割裂读者体感。
+
+## 三、后置质检与排版（全部交给 Python 脚本）
+
+写作初稿完成后，再跑以下**仓内真实存在的确定性脚本**（已移除不存在的 `component_lint.py` 门禁）：
+
+1. **素材指纹与去重**（原图保留自然色，自绘信息图与封面统一纯白 `#FFFFFF`）：
+   `python scripts/media_manifest.py img1.png img2.png`
+2. **压制 `1.0x` 原速 GIF（如需动图：宽 `440–480px`，`8–10fps`，`0.7–1.1 MB/个`）**：
+   `python scripts/gif_compress.py demo.mp4 demo.gif --start 00:00:03 --duration 2.5 --width 460 --fps 9 --colors 112`
+3. **双引擎去 AI 味与控字数硬检**（`zhuque_heuristic_check.py` + `upstream/khazix-writer/khazix-writer/scripts/check_prose.py`）：
+   - 观点 / 评测：`python scripts/run_all_prose_checks.py draft.md --title "主标题"`（默认 `900–1,400`，硬上限 `1,500`）
+   - 零基础教程：`python scripts/zhuque_heuristic_check.py draft.md --title "主标题" --tutorial`（`1,600–2,400`）
+4. **标题 / 封面 / 正文数字三方对账**：
    `python scripts/check_title_sync.py --title "主标题" --cover "封面大字" --body draft.md`
-5. **转公众号内联 HTML + 色域合规校验 + 生成预览页**：
+5. **纯白极简 HTML 转换、校验与预览**（默认纯白 `#FFFFFF` + 纯黑白灰 `R=G=B`，4–8 处 `<u>` 细黑下划线，零顶部灰框与文末免责小字；总大小 `≤ 5 MB`）：
    ```bash
    python scripts/md_to_gzh_html.py draft.md -o section.html --mode copy --theme mono-rgb
    python scripts/validate_gzh_html.py section.html --theme mono-rgb --sop-v4 --rgb-grayscale --strict
    python scripts/wrap_preview.py section.html --title "主标题" -o preview.html
    ```
-   切换到长评皮肤时把两处的 `mono-rgb` 改为 `graphite-orange`（去掉 `--rgb-grayscale`）。
-6. **静态/浏览器双检验收**：`python scripts/verify_dual_canvas.py preview.html --mode copy`（纯静态嵌入卡用 `--mode canvas`）。
+6. **双模式零白屏核验**：
+   `python scripts/verify_dual_canvas.py preview.html --mode canvas`
 
-## 四、深入参考（按需读取）
+*(验收回执写在回复正文里，不塞进 HTML 正文；未运行的脚本如实标注「未运行」，严禁口头宣称通过。)*
 
-- 去 AI 味 15 条规则：`references/deai_rules.md`
-- 15 组冷参数感官翻译：`references/sensory_translation.md`
-- 网页聊天窗口直贴版：`dist/gzh-writer-lite.md`
-- 双皮肤与排版 Token：`references/gzh_graphite_minimal_tokens.md`
-- 复盘与选题增补：`references/writing_postmortems.md`、`references/yuanbao_benchmark_appendix.md`
-- 交付核对清单：`references/quality-check.md`
+## 四、按需参考
+
+- **5 段整段黄金范本**：`references/style_examples.md`
+- **完整 SOP v3（查细则用，写作时无需全量加载）**：`references/sop_v3_ecpm_master.md`
+- **22 项发布前终极自检与回执模板**：`references/quality-check.md`
+- **去 AI 味 / 感官翻译**：`references/deai_rules.md`、`references/sensory_translation.md`
+- **纯白底极简排版 Token**：`references/gzh_graphite_minimal_tokens.md`
+- **网页直贴精简版**：`dist/gzh-writer-lite.md`
+- **上游参考文件**（仅作归档溯源，已改名为 `UPSTREAM_SKILL.ref.md`）：`upstream/`
