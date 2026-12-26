@@ -1,0 +1,27 @@
+{
+  "preset_id": "general-review",
+  "label": "通用深度长评预设（适合商业 / 职场 / 行业长文）",
+  "theme": "graphite-orange",
+  "background": "#FFFFFF",
+  "grayscale_only": false,
+  "review_chars": [
+    1600,
+    2800
+  ],
+  "tutorial_chars": [
+    2000,
+    3500
+  ],
+  "underline_range": [
+    4,
+    10
+  ],
+  "max_zhuque_score": 12,
+  "commercial_anchor_by_mode": {
+    "review": "pros_cons_matrix",
+    "tutorial": "step_checklist",
+    "commentary": "reader_takeaway",
+    "breakdown": "reader_takeaway"
+  },
+  "note": "不强制纯黑白灰或商业词池，适合大多数中文公众号创作者直接上手。"
+}

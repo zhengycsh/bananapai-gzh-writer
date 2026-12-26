@@ -1,0 +1,27 @@
+{
+  "preset_id": "bananapai-tech",
+  "label": "bananapai 科技评测默认预设（SOP v3）",
+  "theme": "mono-rgb",
+  "background": "#FFFFFF",
+  "grayscale_only": true,
+  "review_chars": [
+    900,
+    1500
+  ],
+  "tutorial_chars": [
+    1600,
+    2400
+  ],
+  "underline_range": [
+    6,
+    8
+  ],
+  "max_zhuque_score": 10,
+  "commercial_anchor_by_mode": {
+    "review": "tool_pricing_comparison",
+    "tutorial": "setup_and_cost_checklist",
+    "commentary": "reader_action_checklist",
+    "breakdown": "reader_action_checklist"
+  },
+  "note": "Fork 后复制修改本文件即可切换赛道字数、主题与商业锚点，无需改写脚本。"
+}
